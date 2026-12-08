@@ -108,6 +108,17 @@
       border-color: transparent;
     }
 
+    input[readonly] {
+      background: #e9edf2;
+      color: var(--mute);
+      cursor: not-allowed;
+    }
+
+    input[readonly]:focus {
+      outline: none;
+      border-color: var(--line);
+    }
+
     .row {
       display: flex;
       gap: 8px;
@@ -285,16 +296,21 @@
 
         <div class="row">
           <div>
-            <label for="qty_system">Số lượng thực tế</label>
-            <input id="qty_system" inputmode="decimal">
+            <label for="qty_system">Số lượng hệ thống (SUM)</label>
+            <input id="qty_system" readonly tabindex="-1" placeholder="Theo hệ thống">
           </div>
           <div>
-            <label for="last_count_date">Ngày kiểm</label>
-            <input id="last_count_date" type="date">
+            <label for="qty_counted">Số lượng thực tế</label>
+            <input id="qty_counted" inputmode="decimal" placeholder="Nhập SL thực tế">
           </div>
         </div>
-        <button class="fix" id="btnToday" type="button" style="margin-top:6px; width:100%">Đặt ngày kiểm = hôm
-          nay</button>
+        <div id="varianceInfo" class="hint"></div>
+
+        <label for="last_count_date">Ngày kiểm</label>
+        <div class="row">
+          <input id="last_count_date" type="date">
+          <button class="fix" id="btnToday" type="button">Hôm nay</button>
+        </div>
 
         <label for="note">Ghi chú</label>
         <textarea id="note" rows="2"></textarea>
@@ -321,7 +337,7 @@
     const TAG_ID = params.get('t') ? params.get('t').replace(/[^A-Za-z0-9_-]/g, '') : '';
     const BASE_URL = window.location.origin + window.location.pathname;
 
-    const FIELDS = ['location', 'item_code', 'item_name', 'packing', 'qty_system', 'last_count_date', 'note'];
+    const FIELDS = ['location', 'item_code', 'item_name', 'packing', 'qty_system', 'qty_counted', 'last_count_date', 'note'];
     const $ = id => document.getElementById(id);
     let cur = null, requirePin = false, allTags = [];
 
@@ -378,9 +394,36 @@
         <td><span class="dot ${assigned ? 'ok' : 'empty'}"></span><a href="${BASE_URL}?t=${encodeURIComponent(t.tag_id)}">${esc(t.tag_id)}</a></td>
         <td>${esc(t.location)}</td>
         <td>${esc(t.item_code)}<br><span class="hint">${esc(t.item_name)}</span></td>
-        <td>${esc(t.qty_system)}</td>
+        <td>${esc(t.qty_counted !== '' && t.qty_counted != null ? t.qty_counted : '-')}<br><span class="hint">HT: ${esc(t.qty_system !== '' && t.qty_system != null ? t.qty_system : '-')}</span></td>
       </tr>`;
         }).join('');
+    }
+
+    function updateVariance() {
+      const sysVal = $('qty_system').value.trim();
+      const cntVal = $('qty_counted').value.trim();
+      const el = $('varianceInfo');
+      if (sysVal === '' || cntVal === '') {
+        el.textContent = '';
+        el.style.color = '';
+        return;
+      }
+      const sysNum = Number(sysVal.replace(/,/g, ''));
+      const cntNum = Number(cntVal.replace(/,/g, ''));
+      if (Number.isNaN(sysNum) || Number.isNaN(cntNum)) {
+        el.textContent = '';
+        el.style.color = '';
+        return;
+      }
+      const diff = cntNum - sysNum;
+      if (diff === 0) {
+        el.textContent = 'Đối chiếu: Khớp (Chênh lệch: 0)';
+        el.style.color = 'var(--ok)';
+      } else {
+        const sign = diff > 0 ? '+' : '';
+        el.textContent = `Đối chiếu: Chênh lệch ${sign}${diff}`;
+        el.style.color = 'var(--bad)';
+      }
     }
 
     function fill(tag) {
@@ -389,10 +432,12 @@
       const assigned = !!(tag.location || tag.item_code);
       $('chip').textContent = assigned ? 'Đã gán' : 'Thẻ trống';
       $('chip').className = 'chip ' + (assigned ? 'ok' : 'empty');
+      const ver = tag.version != null ? ` (v${tag.version})` : '';
       $('meta').textContent = tag.updated_at
-        ? `Sửa lần cuối: ${tag.updated_by} - ${tag.updated_at} (v${tag.version})`
-        : `Chưa có dữ liệu (v${tag.version})`;
+        ? `Sửa lần cuối: ${tag.updated_by} - ${tag.updated_at}${ver}`
+        : `Chưa có dữ liệu${ver}`;
       $('lookupInfo').textContent = '';
+      updateVariance();
     }
 
     function renderHistory(h) {
@@ -453,11 +498,12 @@
         }
         if (r.exact) {
           $('qty_system').value = r.qty;
-          $('lookupInfo').textContent = `Khớp vị trí: SL = ${r.qty}`;
+          $('lookupInfo').textContent = `Khớp vị trí: SL hệ thống = ${r.qty}`;
         } else {
           $('lookupInfo').textContent = `Có ở: ${r.locations}. Nhập đúng vị trí để lấy SL.`;
           if (r.qty !== '') $('qty_system').value = r.qty;
         }
+        updateVariance();
       } catch (e) {
         $('lookupInfo').textContent = 'Lỗi tra cứu: ' + (e.message || e);
       }
@@ -487,6 +533,7 @@
       $('btnSave').onclick = () => doSave(Object.fromEntries(FIELDS.map(f => [f, $(f).value.trim()])), 'SỬA');
       $('btnLookup').onclick = lookup;
       $('item_code').addEventListener('change', lookup);
+      $('qty_counted').addEventListener('input', updateVariance);
       $('btnToday').onclick = () => { $('last_count_date').value = localToday(); };
       $('btnClear').onclick = () => {
         if (!confirm('Gỡ thẻ: Xóa toàn bộ dữ liệu SP hiện tại để dùng cho mã khác?')) return;
