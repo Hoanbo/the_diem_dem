@@ -20,9 +20,7 @@
       --bad: #c62828;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -31,223 +29,72 @@
       color: var(--ink);
     }
 
-    .wrap {
-      max-width: 560px;
-      margin: 0 auto;
-      padding: 12px;
-    }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 12px; }
 
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    h1 {
-      font-size: 20px;
-      margin: 0;
-    }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    h1 { font-size: 20px; margin: 0; }
 
     .chip {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 3px 10px;
-      border-radius: 99px;
-      border: 1px solid var(--line);
-      color: var(--mute);
-      white-space: nowrap;
+      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px;
+      border: 1px solid var(--line); color: var(--mute); white-space: nowrap;
     }
+    .chip.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
+    .chip.empty { color: var(--warn); border-color: var(--warn); background: var(--warn-bg); }
 
-    .chip.ok {
-      color: var(--ok);
-      border-color: var(--ok);
-      background: var(--ok-bg);
-    }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
 
-    .chip.empty {
-      color: var(--warn);
-      border-color: var(--warn);
-      background: var(--warn-bg);
-    }
+    label { display: block; font-size: 13px; color: var(--mute); margin: 10px 0 4px; }
+    label:first-child { margin-top: 0; }
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
+    input, textarea {
+      width: 100%; font: inherit; padding: 10px; border: 1px solid var(--line);
+      border-radius: 8px; background: var(--bg); color: var(--ink);
     }
+    input:focus, textarea:focus { outline: 2px solid var(--brand); border-color: transparent; }
+    input[readonly] { background: #e9edf2; color: var(--mute); cursor: not-allowed; }
+    input[readonly]:focus { outline: none; border-color: var(--line); }
 
-    label {
-      display: block;
-      font-size: 13px;
-      color: var(--mute);
-      margin: 10px 0 4px;
-    }
-
-    label:first-child {
-      margin-top: 0;
-    }
-
-    input,
-    textarea {
-      width: 100%;
-      font: inherit;
-      padding: 10px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--bg);
-      color: var(--ink);
-    }
-
-    input:focus,
-    textarea:focus {
-      outline: 2px solid var(--brand);
-      border-color: transparent;
-    }
-
-    input[readonly] {
-      background: #e9edf2;
-      color: var(--mute);
-      cursor: not-allowed;
-    }
-
-    input[readonly]:focus {
-      outline: none;
-      border-color: var(--line);
-    }
-
-    .row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .row>* {
-      flex: 1;
-    }
-
-    .row .fix {
-      flex: 0 0 auto;
-    }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    .row .fix { flex: 0 0 auto; }
 
     button {
-      font: inherit;
-      padding: 11px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: var(--card);
-      color: var(--ink);
-      cursor: pointer;
+      font: inherit; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--card); color: var(--ink); cursor: pointer;
     }
+    button.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+    button.danger { color: var(--bad); border-color: var(--bad); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
 
-    button.primary {
-      background: var(--brand);
-      border-color: var(--brand);
-      color: #fff;
-      font-weight: 600;
-    }
+    .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .actions .primary { flex: 1 1 100%; }
+    .actions button:not(.primary) { flex: 1; }
 
-    button.danger {
-      color: var(--bad);
-      border-color: var(--bad);
-    }
+    .msg { padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; display: none; }
+    .msg.show { display: block; }
+    .msg.ok { background: #e6f4ea; color: #14532d; }
+    .msg.err { background: #fde8e8; color: #7f1d1d; }
+    .msg.info { background: #e8f0fe; color: #1e3a8a; }
 
-    button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
+    .banner { padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; background: var(--warn-bg); color: #7c2d12; border: 1px solid var(--warn); }
+    .banner.lock { background: #e8f0fe; color: #1e3a8a; border-color: #b6ccf5; }
 
-    .actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 14px;
-    }
+    .hint { font-size: 12px; color: var(--mute); margin-top: 4px; }
 
-    .actions .primary {
-      flex: 1;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    td, th { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    tr.cur td { background: var(--ok-bg); }
+    tr.pick { cursor: pointer; }
+    td.num, th.num { text-align: right; }
 
-    .msg {
-      padding: 10px;
-      border-radius: 8px;
-      margin-bottom: 10px;
-      font-size: 14px;
-      display: none;
-    }
+    a { color: var(--brand); text-decoration: none; font-weight: 600; }
 
-    .msg.show {
-      display: block;
-    }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+    .dot.ok { background: var(--ok); }
+    .dot.empty { background: var(--warn); }
 
-    .msg.ok {
-      background: #e6f4ea;
-      color: #14532d;
-    }
-
-    .msg.err {
-      background: #fde8e8;
-      color: #7f1d1d;
-    }
-
-    .msg.info {
-      background: #e8f0fe;
-      color: #1e3a8a;
-    }
-
-    .hint {
-      font-size: 12px;
-      color: var(--mute);
-      margin-top: 4px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 14px;
-    }
-
-    td,
-    th {
-      text-align: left;
-      padding: 7px 4px;
-      border-bottom: 1px solid var(--line);
-      vertical-align: top;
-    }
-
-    a {
-      color: var(--brand);
-      text-decoration: none;
-      font-weight: 600;
-    }
-
-    .dot {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      margin-right: 5px;
-      vertical-align: middle;
-    }
-
-    .dot.ok {
-      background: var(--ok);
-    }
-
-    .dot.empty {
-      background: var(--warn);
-    }
-
-    .hist {
-      font-size: 12px;
-      color: var(--mute);
-    }
-
-    .hist div {
-      padding: 4px 0;
-      border-bottom: 1px dashed var(--line);
-    }
+    .hist { font-size: 12px; color: var(--mute); }
+    .hist div { padding: 4px 0; border-bottom: 1px dashed var(--line); }
   </style>
 </head>
 
@@ -269,6 +116,7 @@
 
     <!-- Chi tiết thẻ -->
     <div id="tagView" style="display:none">
+      <div id="banners"></div>
       <div class="card">
         <label for="user">Người sửa (bắt buộc)</label>
         <input id="user" placeholder="Tên của bạn">
@@ -278,8 +126,9 @@
         </div>
       </div>
       <div class="card">
-        <label for="location">Vị trí (Location)</label>
+        <label for="location">Vị trí thực tế (Location)</label>
         <input id="location" placeholder="vd R04-A-07" autocapitalize="characters">
+        <div id="locInfo" class="hint"></div>
 
         <label for="item_code">Mã sản phẩm</label>
         <div class="row">
@@ -305,6 +154,7 @@
           </div>
         </div>
         <div id="varianceInfo" class="hint"></div>
+        <div id="sumInfo" class="hint"></div>
 
         <label for="last_count_date">Ngày kiểm</label>
         <div class="row">
@@ -317,10 +167,19 @@
 
         <div class="actions">
           <button class="primary" id="btnSave" type="button">Lưu</button>
+          <button id="btnRecount" type="button">Đếm lại</button>
           <button class="danger" id="btnClear" type="button">Gỡ thẻ</button>
         </div>
         <div id="meta" class="hint"></div>
       </div>
+
+      <div class="card" id="othersCard" style="display:none">
+        <b>Các vị trí khác của mã này</b>
+        <div id="othersSummary" class="hint"></div>
+        <div class="hint">Chạm vào một dòng để chọn vị trí đó cho thẻ.</div>
+        <table id="othersTable" style="margin-top:6px"></table>
+      </div>
+
       <div class="card">
         <b>Lịch sử gần đây</b>
         <div id="hist" class="hist" style="margin-top:6px"></div>
@@ -330,12 +189,14 @@
 
   <script>
     // ================= CẤU HÌNH API =================
-    // Dán link Web App (/exec) từ Google Apps Script vào đây:
     const API_URL = "https://script.google.com/macros/s/AKfycbzTn3S7asPh6T8NuNEy5YwnwcPj-6NLxLdstrwc4TeM1Eois9dm-CTckEJThZ2qM6hP/exec";
 
     const params = new URLSearchParams(window.location.search);
     const TAG_ID = params.get('t') ? params.get('t').replace(/[^A-Za-z0-9_-]/g, '') : '';
+    // Mã Google Sheet lấy từ link QR (?p=...&t=...). Backend dùng để mở đúng file.
+    const SHEET_ID = params.get('p') ? params.get('p').replace(/[^A-Za-z0-9_-]/g, '') : '';
     const BASE_URL = window.location.origin + window.location.pathname;
+    const tagLink = id => BASE_URL + '?' + (SHEET_ID ? 'p=' + encodeURIComponent(SHEET_ID) + '&' : '') + 't=' + encodeURIComponent(id);
 
     const FIELDS = ['location', 'item_code', 'item_name', 'packing', 'qty_system', 'qty_counted', 'last_count_date', 'note'];
     const $ = id => document.getElementById(id);
@@ -343,13 +204,13 @@
 
     // ================= GỌI API =================
     async function run(fn, ...args) {
-      if (!API_URL || API_URL === "ĐIỀN_LINK_WEB_APP_APPS_SCRIPT_VÀO_ĐÂY") {
-        throw new Error("Chưa cấu hình API_URL trong file index.html");
-      }
+      if (!API_URL) throw new Error("Chưa cấu hình API_URL trong file index.html");
+      const body = { fn: fn, args: args };
+      if (SHEET_ID) body.sheetId = SHEET_ID;
       const res = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ fn: fn, args: args })
+        body: JSON.stringify(body)
       });
       if (!res.ok) throw new Error('Lỗi kết nối HTTP ' + res.status);
       const data = await res.json();
@@ -372,11 +233,14 @@
 
     function localToday() {
       const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
+
+    // Giống normLoc_ ở backend: bỏ chữ R đứng trước số, so không phân biệt hoa thường
+    const normLoc = s => String(s || '').trim().toUpperCase().replace(/^R(?=\d)/, '');
+    const hasNum = v => v !== '' && v != null && !Number.isNaN(Number(String(v).replace(/,/g, '')));
+    const isCounted = t => !!t && hasNum(t.qty_counted);
+    const isLocked = t => isCounted(t) && !!t.sum_locked_at;
 
     // ================= HIỂN THỊ =================
     function renderList() {
@@ -390,8 +254,9 @@
         '<tr><th>Thẻ</th><th>Vị trí</th><th>Mã / Tên</th><th>SL</th></tr>' +
         rows.map(t => {
           const assigned = !!(t.location || t.item_code);
+          const warn = t.flag ? ' <span title="' + esc(t.flag) + '">⚠</span>' : '';
           return `<tr>
-        <td><span class="dot ${assigned ? 'ok' : 'empty'}"></span><a href="${BASE_URL}?t=${encodeURIComponent(t.tag_id)}">${esc(t.tag_id)}</a></td>
+        <td><span class="dot ${assigned ? 'ok' : 'empty'}"></span><a href="${tagLink(t.tag_id)}">${esc(t.tag_id)}</a>${warn}</td>
         <td>${esc(t.location)}</td>
         <td>${esc(t.item_code)}<br><span class="hint">${esc(t.item_name)}</span></td>
         <td>${esc(t.qty_counted !== '' && t.qty_counted != null ? t.qty_counted : '-')}<br><span class="hint">HT: ${esc(t.qty_system !== '' && t.qty_system != null ? t.qty_system : '-')}</span></td>
@@ -403,27 +268,36 @@
       const sysVal = $('qty_system').value.trim();
       const cntVal = $('qty_counted').value.trim();
       const el = $('varianceInfo');
-      if (sysVal === '' || cntVal === '') {
-        el.textContent = '';
-        el.style.color = '';
-        return;
-      }
+      el.textContent = ''; el.style.color = '';
+      if (sysVal === '' || cntVal === '') return;
       const sysNum = Number(sysVal.replace(/,/g, ''));
       const cntNum = Number(cntVal.replace(/,/g, ''));
-      if (Number.isNaN(sysNum) || Number.isNaN(cntNum)) {
-        el.textContent = '';
-        el.style.color = '';
-        return;
-      }
+      if (Number.isNaN(sysNum) || Number.isNaN(cntNum)) return;
       const diff = cntNum - sysNum;
       if (diff === 0) {
-        el.textContent = 'Đối chiếu: Khớp (Chênh lệch: 0)';
+        el.textContent = 'Đối chiếu thẻ này: Khớp (Chênh lệch: 0)';
         el.style.color = 'var(--ok)';
       } else {
-        const sign = diff > 0 ? '+' : '';
-        el.textContent = `Đối chiếu: Chênh lệch ${sign}${diff}`;
+        el.textContent = `Đối chiếu thẻ này: Chênh lệch ${diff > 0 ? '+' : ''}${diff}`;
         el.style.color = 'var(--bad)';
       }
+    }
+
+    function renderBanners(tag) {
+      const b = [];
+      if (tag.printed_code && String(tag.item_code || '').trim() !== String(tag.printed_code).trim()) {
+        b.push(`<div class="banner">⚠ Giấy trên pallet đang in mã ${esc(tag.printed_code)}, nhưng thẻ hiện ghi mã ${esc(tag.item_code || '(trống)')}. Cần in lại thẻ.</div>`);
+      }
+      if (isCounted(tag) && tag.loc_counted && normLoc(tag.loc_counted) !== normLoc(tag.location)) {
+        b.push(`<div class="banner">⚠ Thẻ được đếm tại ${esc(tag.loc_counted)} nhưng vị trí hiện ghi là ${esc(tag.location)}.</div>`);
+      }
+      if (tag.flag && isCounted(tag)) {
+        b.push(`<div class="banner">⚠ ${esc(tag.flag)}: SUM đã chốt = ${esc(tag.qty_system)}, invent hiện tại = ${esc(tag.qty_invent)}. Chấp nhận số đã chốt hoặc bấm "Đếm lại".</div>`);
+      }
+      if (isLocked(tag)) {
+        b.push(`<div class="banner lock">🔒 SUM đã chốt lúc ${esc(tag.sum_locked_at)}. Invent đổi sau đó sẽ không ghi đè.</div>`);
+      }
+      $('banners').innerHTML = b.join('');
     }
 
     function fill(tag) {
@@ -432,11 +306,18 @@
       const assigned = !!(tag.location || tag.item_code);
       $('chip').textContent = assigned ? 'Đã gán' : 'Thẻ trống';
       $('chip').className = 'chip ' + (assigned ? 'ok' : 'empty');
-      const ver = tag.version != null ? ` (v${tag.version})` : '';
+      const ver = '';
       $('meta').textContent = tag.updated_at
         ? `Sửa lần cuối: ${tag.updated_by} - ${tag.updated_at}${ver}`
         : `Chưa có dữ liệu${ver}`;
       $('lookupInfo').textContent = '';
+      $('locInfo').textContent = '';
+      const parts = [];
+      if (isCounted(tag) && tag.loc_counted) parts.push(`Đếm tại: ${tag.loc_counted}`);
+      if (isLocked(tag) && tag.qty_invent !== '' && tag.qty_invent != null) parts.push(`SUM invent hiện tại: ${tag.qty_invent}`);
+      $('sumInfo').textContent = parts.join(' | ');
+      $('btnRecount').style.display = isCounted(tag) ? '' : 'none';
+      renderBanners(tag);
       updateVariance();
     }
 
@@ -446,41 +327,94 @@
         : 'Chưa có lịch sử.';
     }
 
+    function renderOthers(list) {
+      const card = $('othersCard');
+      if (!list || !list.length) { card.style.display = 'none'; return; }
+      card.style.display = '';
+      const curLoc = normLoc($('location').value);
+      const num = v => (v === '' || v == null || Number.isNaN(Number(v))) ? 0 : Number(v);
+      const totInv = list.reduce((s, x) => s + num(x.qty), 0);
+      const totTags = list.reduce((s, x) => s + (x.tags || 0), 0);
+      const totCnt = list.reduce((s, x) => s + num(x.counted), 0);
+      const totN = list.reduce((s, x) => s + (x.nCounted || 0), 0);
+      const inInvent = list.filter(x => !x.noInvent);
+      $('othersSummary').textContent = `Mã này có trong invent ở ${inInvent.length} vị trí: ` +
+        (inInvent.map(x => x.loc).join(', ') || '(không có)') +
+        (list.length > inInvent.length ? `. Có thẻ ở ${list.length - inInvent.length} vị trí không còn trong invent.` : '.');
+      $('othersTable').innerHTML =
+        '<tr><th>Vị trí</th><th class="num">Invent</th><th class="num">Thẻ</th><th class="num">Đã đếm</th></tr>' +
+        list.map(x => {
+          const isCur = curLoc && normLoc(x.loc) === curLoc;
+          const counted = x.nCounted ? `${esc(x.counted)} (${x.nCounted}/${x.tags} thẻ)` : '-';
+          return `<tr class="pick ${isCur ? 'cur' : ''}" data-loc="${esc(x.loc)}">
+        <td>${esc(x.loc)}${isCur ? ' ◄' : ''}${x.noInvent ? '<br><span class="hint">không có trong invent</span>' : ''}</td>
+        <td class="num">${x.qty === '' ? '-' : esc(x.qty)}</td>
+        <td class="num">${x.tags}</td>
+        <td class="num">${counted}</td>
+      </tr>`;
+        }).join('') +
+        `<tr><td><b>Tổng (${list.length} vị trí)</b></td><td class="num"><b>${totInv}</b></td><td class="num"><b>${totTags}</b></td><td class="num"><b>${totN ? totCnt + ' (' + totN + '/' + totTags + ' thẻ)' : '-'}</b></td></tr>`;
+      $('othersTable').querySelectorAll('tr.pick').forEach(tr => {
+        tr.onclick = () => { $('location').value = tr.dataset.loc; lookup(); };
+      });
+    }
+
+    async function loadOthers() {
+      const code = $('item_code').value.trim();
+      if (!code) { renderOthers([]); return; }
+      try { renderOthers(await run('codeLocations', code, $('location').value.trim())); }
+      catch (e) { renderOthers([]); }
+    }
+
     // ================= XỬ LÝ SỰ KIỆN =================
-    async function doSave(fields, action) {
+    function formFields() {
+      return Object.fromEntries(FIELDS.map(f => [f, $(f).value.trim()]));
+    }
+
+    async function doSave(fields, action, confirmCode) {
       if (!cur) { say('Chưa tải được dữ liệu thẻ.', 'err'); return; }
       const user = $('user').value.trim();
       if (!user) { say('Hãy nhập tên người sửa.', 'err'); $('user').focus(); return; }
       localStorage.setItem('user', user);
 
-      $('btnSave').disabled = true;
-      $('btnClear').disabled = true;
+      ['btnSave', 'btnClear', 'btnRecount'].forEach(id => $(id).disabled = true);
       try {
         const r = await run('saveTag', {
-          tagId: TAG_ID,
-          version: cur.version,
-          fields,
-          user,
-          pin: $('pin').value,
-          action
+          tagId: TAG_ID, version: cur.version, fields, user, pin: $('pin').value, action,
+          confirmCodeChange: !!confirmCode
         });
+        if (r.needConfirm) {
+          if (confirm(r.error)) return await doSave(fields, action, true);
+          say('Đã hủy đổi mã.', 'info');
+          return;
+        }
         if (r.conflict) {
-          fill(r.tag);
-          renderHistory(r.history);
+          fill(r.tag); renderHistory(r.history);
           say('Dữ liệu vừa bị người khác đổi. Đã tải lại bản mới.', 'err');
         } else if (!r.ok) {
           say(r.error || 'Lỗi không rõ', 'err');
         } else {
-          fill(r.tag);
-          renderHistory(r.history);
+          fill(r.tag); renderHistory(r.history);
           say(r.nochange ? 'Không thay đổi.' : 'Đã lưu.', 'ok');
         }
+        loadOthers();
       } catch (e) {
         say('Lỗi: ' + (e.message || e), 'err');
       } finally {
-        $('btnSave').disabled = false;
-        $('btnClear').disabled = false;
+        ['btnSave', 'btnClear', 'btnRecount'].forEach(id => $(id).disabled = false);
       }
+    }
+
+    function save() {
+      const fields = formFields();
+      // Pallet bị dời: vị trí thực tế khác vị trí đang ghi trên thẻ -> hỏi xác nhận, ghi vào History
+      if (cur && cur.item_code && cur.location && fields.location &&
+          normLoc(fields.location) !== normLoc(cur.location)) {
+        if (!confirm(`Pallet này trước ở ${cur.location}, bạn đang ở ${fields.location}. Xác nhận chuyển?`)) return;
+        doSave(fields, 'CHUYỂN VỊ TRÍ');
+        return;
+      }
+      doSave(fields, 'SỬA');
     }
 
     async function lookup() {
@@ -491,18 +425,29 @@
         const r = await run('lookupItem', code, $('location').value.trim());
         if (!r.found) {
           $('lookupInfo').textContent = 'Không thấy mã trong hệ thống.';
+          renderOthers(r.others || []);
           return;
         }
-        if (!$('item_name').value || confirm('Thay tên SP bằng: ' + r.name + '?')) {
+        if (!$('item_name').value || (r.name && $('item_name').value !== r.name && confirm('Thay tên SP bằng: ' + r.name + '?'))) {
           $('item_name').value = r.name;
         }
+        // Thẻ đã đếm và chưa đổi vị trí / mã: SUM đã chốt, không hiển thị số mới đè lên
+        const sameKey = cur && normLoc(cur.location) === normLoc($('location').value) && String(cur.item_code || '').trim() === code;
+        const keepLocked = isLocked(cur) && sameKey;
+
         if (r.exact) {
-          $('qty_system').value = r.qty;
-          $('lookupInfo').textContent = `Khớp vị trí: SL hệ thống = ${r.qty}`;
+          if (!keepLocked) $('qty_system').value = r.qty;
+          $('lookupInfo').textContent = keepLocked
+            ? `Khớp vị trí. SUM đã chốt giữ nguyên (invent hiện tại: ${r.qty}).`
+            : `Khớp vị trí: SL hệ thống = ${r.qty}`;
         } else {
-          $('lookupInfo').textContent = `Có ở: ${r.locations}. Nhập đúng vị trí để lấy SL.`;
-          if (r.qty !== '') $('qty_system').value = r.qty;
+          const n = (r.others || []).length;
+          $('lookupInfo').textContent = n > 1
+            ? `Mã này có ở ${n} vị trí. Chọn đúng vị trí bên dưới để lấy SL hệ thống.`
+            : `Có ở: ${r.locations}. Nhập đúng vị trí để lấy SL.`;
+          if (!keepLocked) $('qty_system').value = r.qty;   // backend để trống khi mã có nhiều vị trí (không đoán)
         }
+        renderOthers(r.others || []);
         updateVariance();
       } catch (e) {
         $('lookupInfo').textContent = 'Lỗi tra cứu: ' + (e.message || e);
@@ -514,15 +459,10 @@
 
       if (!TAG_ID) {
         $('title').textContent = 'Danh sách thẻ';
-        $('chip').textContent = '';
         $('chip').style.display = 'none';
         $('listView').style.display = '';
-        try {
-          allTags = await run('getTagList');
-          renderList();
-        } catch (e) {
-          say(e.message || e, 'err');
-        }
+        try { allTags = await run('getTagList'); renderList(); }
+        catch (e) { say(e.message || e, 'err'); }
         $('q').addEventListener('input', renderList);
         return;
       }
@@ -530,11 +470,23 @@
       $('title').textContent = 'Thẻ ' + TAG_ID;
       $('tagView').style.display = '';
 
-      $('btnSave').onclick = () => doSave(Object.fromEntries(FIELDS.map(f => [f, $(f).value.trim()])), 'SỬA');
+      $('btnSave').onclick = save;
       $('btnLookup').onclick = lookup;
       $('item_code').addEventListener('change', lookup);
+      $('location').addEventListener('change', () => {
+        $('location').value = $('location').value.trim().toUpperCase();
+        if (cur && cur.location && normLoc($('location').value) !== normLoc(cur.location)) {
+          $('locInfo').textContent = `Thẻ này đang ghi ở ${cur.location}. Lưu sẽ hỏi xác nhận chuyển vị trí.`;
+        } else { $('locInfo').textContent = ''; }
+        if ($('item_code').value.trim()) lookup();
+      });
       $('qty_counted').addEventListener('input', updateVariance);
       $('btnToday').onclick = () => { $('last_count_date').value = localToday(); };
+      $('btnRecount').onclick = () => {
+        if (!confirm('Đếm lại: mở khóa thẻ, xóa số thực tế. SUM sẽ lấy lại theo invent mới nhất. Tiếp tục?')) return;
+        const f = formFields(); f.qty_counted = '';
+        doSave(f, 'ĐẾM LẠI');
+      };
       $('btnClear').onclick = () => {
         if (!confirm('Gỡ thẻ: Xóa toàn bộ dữ liệu SP hiện tại để dùng cho mã khác?')) return;
         doSave(Object.fromEntries(FIELDS.map(f => [f, ''])), 'GỠ THẺ');
@@ -551,6 +503,7 @@
         }
         fill(r.tag);
         renderHistory(r.history);
+        loadOthers();
       } catch (e) {
         say(e.message || e, 'err');
       }
