@@ -85,6 +85,7 @@
     td, th { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
     tr.cur td { background: var(--ok-bg); }
     tr.pick { cursor: pointer; }
+    tr.pick:hover td { background: #eef4fb; }
     td.num, th.num { text-align: right; }
 
     a { color: var(--brand); text-decoration: none; font-weight: 600; }
@@ -116,6 +117,7 @@
 
     <!-- Chi tiết thẻ -->
     <div id="tagView" style="display:none">
+      <div style="margin-bottom:8px"><a id="backLink" href="#">← Danh sách thẻ</a></div>
       <div id="banners"></div>
       <div class="card">
         <label for="user">Người sửa (bắt buộc)</label>
@@ -194,7 +196,17 @@
     const params = new URLSearchParams(window.location.search);
     const TAG_ID = params.get('t') ? params.get('t').replace(/[^A-Za-z0-9_-]/g, '') : '';
     // Mã Google Sheet lấy từ link QR (?p=...&t=...). Backend dùng để mở đúng file.
-    const SHEET_ID = params.get('p') ? params.get('p').replace(/[^A-Za-z0-9_-]/g, '') : '';
+    // Nếu bạn muốn vào thẳng https://inventcard.netlify.app/ (không quét QR) mà vẫn đúng file Sheet, điền ID file vào đây.
+    // Để trống thì trang dùng ID đã nhớ từ lần quét QR gần nhất trên thiết bị này.
+    const DEFAULT_SHEET_ID = "1bSWcEmlgTi0MV56LL_UEeBNK-gqzEjPsynYmvkZc-4Q";
+    const cleanId = v => String(v || '').replace(/[^A-Za-z0-9_-]/g, '');
+    const SHEET_ID = (() => {
+      const fromUrl = cleanId(params.get('p'));
+      try {
+        if (fromUrl) { localStorage.setItem('sheetId', fromUrl); return fromUrl; }
+        return cleanId(localStorage.getItem('sheetId')) || cleanId(DEFAULT_SHEET_ID);
+      } catch (e) { return fromUrl || cleanId(DEFAULT_SHEET_ID); }
+    })();
     const BASE_URL = window.location.origin + window.location.pathname;
     const tagLink = id => BASE_URL + '?' + (SHEET_ID ? 'p=' + encodeURIComponent(SHEET_ID) + '&' : '') + 't=' + encodeURIComponent(id);
 
@@ -255,7 +267,7 @@
         rows.map(t => {
           const assigned = !!(t.location || t.item_code);
           const warn = t.flag ? ' <span title="' + esc(t.flag) + '">⚠</span>' : '';
-          return `<tr>
+          return `<tr class="pick" data-id="${esc(t.tag_id)}">
         <td><span class="dot ${assigned ? 'ok' : 'empty'}"></span><a href="${tagLink(t.tag_id)}">${esc(t.tag_id)}</a>${warn}</td>
         <td>${esc(t.location)}</td>
         <td>${esc(t.item_code)}<br><span class="hint">${esc(t.item_name)}</span></td>
@@ -461,6 +473,11 @@
         $('title').textContent = 'Danh sách thẻ';
         $('chip').style.display = 'none';
         $('listView').style.display = '';
+        $('listTable').addEventListener('click', ev => {
+          if (ev.target.closest('a')) return;
+          const tr = ev.target.closest('tr[data-id]');
+          if (tr) window.location.href = tagLink(tr.dataset.id);
+        });
         try { allTags = await run('getTagList'); renderList(); }
         catch (e) { say(e.message || e, 'err'); }
         $('q').addEventListener('input', renderList);
@@ -468,6 +485,7 @@
       }
 
       $('title').textContent = 'Thẻ ' + TAG_ID;
+      $('backLink').href = BASE_URL + (SHEET_ID ? '?p=' + encodeURIComponent(SHEET_ID) : '');
       $('tagView').style.display = '';
 
       $('btnSave').onclick = save;
@@ -491,6 +509,7 @@
         if (!confirm('Gỡ thẻ: Xóa toàn bộ dữ liệu SP hiện tại để dùng cho mã khác?')) return;
         doSave(Object.fromEntries(FIELDS.map(f => [f, ''])), 'GỠ THẺ');
       };
+
       try {
         const r = await run('getTag', TAG_ID);
         requirePin = r.requirePin;
@@ -507,6 +526,7 @@
         say(e.message || e, 'err');
       }
     }
+
     init();
   </script>
 </body>
