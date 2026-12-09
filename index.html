@@ -491,7 +491,6 @@
         if (!confirm('Gỡ thẻ: Xóa toàn bộ dữ liệu SP hiện tại để dùng cho mã khác?')) return;
         doSave(Object.fromEntries(FIELDS.map(f => [f, ''])), 'GỠ THẺ');
       };
-
       try {
         const r = await run('getTag', TAG_ID);
         requirePin = r.requirePin;
@@ -508,7 +507,6 @@
         say(e.message || e, 'err');
       }
     }
-
     init();
   </script>
 </body>
