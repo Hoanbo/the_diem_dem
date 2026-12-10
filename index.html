@@ -7,49 +7,27 @@
   <title>Thẻ kiểm đếm QR</title>
   <style>
     :root {
-      --bg: #f4f6f8;
-      --card: #ffffff;
-      --ink: #1d2733;
-      --mute: #6b7785;
-      --line: #d9dfe6;
-      --brand: #0b6bcb;
-      --ok: #1a7f45;
-      --ok-bg: #e6f4ea;
-      --warn: #b45309;
-      --warn-bg: #fef3c7;
-      --bad: #c62828;
+      --bg: #f4f6f8; --card: #ffffff; --ink: #1d2733; --mute: #6b7785; --line: #d9dfe6;
+      --brand: #0b6bcb; --ok: #1a7f45; --ok-bg: #e6f4ea; --warn: #b45309; --warn-bg: #fef3c7; --bad: #c62828;
     }
-
     * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font: 16px/1.4 system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-    }
-
+    body { margin: 0; font: 16px/1.4 system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); }
     .wrap { max-width: 560px; margin: 0 auto; padding: 12px; }
 
     header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
     h1 { font-size: 20px; margin: 0; }
 
-    .chip {
-      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px;
-      border: 1px solid var(--line); color: var(--mute); white-space: nowrap;
-    }
+    .chip { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--mute); white-space: nowrap; }
     .chip.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
     .chip.empty { color: var(--warn); border-color: var(--warn); background: var(--warn-bg); }
+    .chip.proj { color: var(--brand); border-color: var(--brand); background: #e8f0fe; }
 
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
 
     label { display: block; font-size: 13px; color: var(--mute); margin: 10px 0 4px; }
     label:first-child { margin-top: 0; }
 
-    input, textarea {
-      width: 100%; font: inherit; padding: 10px; border: 1px solid var(--line);
-      border-radius: 8px; background: var(--bg); color: var(--ink);
-    }
+    input, textarea { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
     input:focus, textarea:focus { outline: 2px solid var(--brand); border-color: transparent; }
     input[readonly] { background: #e9edf2; color: var(--mute); cursor: not-allowed; }
     input[readonly]:focus { outline: none; border-color: var(--line); }
@@ -58,10 +36,7 @@
     .row > * { flex: 1; }
     .row .fix { flex: 0 0 auto; }
 
-    button {
-      font: inherit; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--line);
-      background: var(--card); color: var(--ink); cursor: pointer;
-    }
+    button { font: inherit; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
     button.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
     button.danger { color: var(--bad); border-color: var(--bad); }
     button:disabled { opacity: .5; cursor: not-allowed; }
@@ -96,6 +71,16 @@
 
     .hist { font-size: 12px; color: var(--mute); }
     .hist div { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+
+    /* Màn hình chọn dự án */
+    .proj-card { display: block; color: inherit; font-weight: normal; cursor: pointer; margin-bottom: 10px; }
+    .proj-card:hover { border-color: var(--brand); background: #f7fafd; }
+    .proj-card .pn { font-size: 18px; font-weight: 700; color: var(--brand); }
+    .proj-card .pc { font-size: 12px; color: var(--mute); margin-left: 6px; font-weight: 600; }
+    .proj-stats { display: flex; gap: 16px; margin-top: 8px; font-size: 13px; color: var(--mute); }
+    .proj-stats b { display: block; font-size: 18px; color: var(--ink); }
+    .bar { height: 6px; background: var(--line); border-radius: 99px; margin-top: 10px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; background: var(--ok); }
   </style>
 </head>
 
@@ -107,19 +92,28 @@
     </header>
     <div id="msg" class="msg"></div>
 
-    <!-- Danh sách thẻ -->
+    <!-- Màn hình 1: chọn dự án -->
+    <div id="homeView" style="display:none">
+      <div id="projList"></div>
+    </div>
+
+    <!-- Màn hình 2: danh sách thẻ của 1 dự án -->
     <div id="listView" style="display:none">
+      <div style="margin-bottom:8px"><a id="listBack" href="#">← Danh sách dự án</a></div>
       <div class="card">
         <input id="q" placeholder="Tìm theo mã thẻ, vị trí, mã SP...">
+        <div id="listStat" class="hint"></div>
         <table id="listTable" style="margin-top:8px"></table>
       </div>
     </div>
 
-    <!-- Chi tiết thẻ -->
+    <!-- Màn hình 3: chi tiết thẻ -->
     <div id="tagView" style="display:none">
       <div style="margin-bottom:8px"><a id="backLink" href="#">← Danh sách thẻ</a></div>
       <div id="banners"></div>
       <div class="card">
+        <label for="project_label">Dự án</label>
+        <input id="project_label" readonly tabindex="-1">
         <label for="user">Người sửa (bắt buộc)</label>
         <input id="user" placeholder="Tên của bạn">
         <div id="pinBox" style="display:none">
@@ -195,9 +189,8 @@
 
     const params = new URLSearchParams(window.location.search);
     const TAG_ID = params.get('t') ? params.get('t').replace(/[^A-Za-z0-9_-]/g, '') : '';
-    // Mã Google Sheet lấy từ link QR (?p=...&t=...). Backend dùng để mở đúng file.
-    // Nếu bạn muốn vào thẳng https://inventcard.netlify.app/ (không quét QR) mà vẫn đúng file Sheet, điền ID file vào đây.
-    // Để trống thì trang dùng ID đã nhớ từ lần quét QR gần nhất trên thiết bị này.
+    const PROJ_ID = params.get('j') ? params.get('j').replace(/[^A-Za-z0-9]/g, '').toUpperCase() : '';   // ?j=PT hoặc ?j=ALL
+    // Mã Google Sheet lấy từ link QR (?p=...&t=...). Để trống thì dùng ID đã nhớ từ lần quét QR gần nhất.
     const DEFAULT_SHEET_ID = "1bSWcEmlgTi0MV56LL_UEeBNK-gqzEjPsynYmvkZc-4Q";
     const cleanId = v => String(v || '').replace(/[^A-Za-z0-9_-]/g, '');
     const SHEET_ID = (() => {
@@ -208,7 +201,10 @@
       } catch (e) { return fromUrl || cleanId(DEFAULT_SHEET_ID); }
     })();
     const BASE_URL = window.location.origin + window.location.pathname;
-    const tagLink = id => BASE_URL + '?' + (SHEET_ID ? 'p=' + encodeURIComponent(SHEET_ID) + '&' : '') + 't=' + encodeURIComponent(id);
+    const pq = () => (SHEET_ID ? 'p=' + encodeURIComponent(SHEET_ID) : '');
+    const tagLink = id => BASE_URL + '?' + (SHEET_ID ? pq() + '&' : '') + 't=' + encodeURIComponent(id);
+    const projLink = code => BASE_URL + '?' + (SHEET_ID ? pq() + '&' : '') + 'j=' + encodeURIComponent(code);
+    const homeLink = () => BASE_URL + (SHEET_ID ? '?' + pq() : '');
 
     const FIELDS = ['location', 'item_code', 'item_name', 'packing', 'qty_system', 'qty_counted', 'last_count_date', 'note'];
     const $ = id => document.getElementById(id);
@@ -248,16 +244,43 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    // Giống normLoc_ ở backend: bỏ chữ R đứng trước số, so không phân biệt hoa thường
+    // Giống normLoc_ ở backend
     const normLoc = s => String(s || '').trim().toUpperCase().replace(/^R(?=\d)/, '');
     const hasNum = v => v !== '' && v != null && !Number.isNaN(Number(String(v).replace(/,/g, '')));
     const isCounted = t => !!t && hasNum(t.qty_counted);
     const isLocked = t => isCounted(t) && !!t.sum_locked_at;
 
-    // ================= HIỂN THỊ =================
+    // ================= MÀN HÌNH 1: DỰ ÁN =================
+    function renderProjects(list) {
+      if (!list || !list.length) {
+        $('projList').innerHTML = '<div class="card hint">Chưa có dự án nào. Hãy thêm trong sheet "Dự án".</div>';
+        return;
+      }
+      const total = list.reduce((s, p) => s + p.total, 0);
+      const assigned = list.reduce((s, p) => s + p.assigned, 0);
+      const counted = list.reduce((s, p) => s + p.counted, 0);
+      const card = (href, name, code, p) => {
+        const pct = p.assigned ? Math.round(p.counted * 100 / p.assigned) : 0;
+        return `<a class="card proj-card" href="${href}">
+          <div><span class="pn">${esc(name)}</span>${code ? `<span class="pc">${esc(code)}</span>` : ''}</div>
+          <div class="proj-stats">
+            <div><b>${p.total}</b>thẻ</div>
+            <div><b>${p.assigned}</b>đã gán hàng</div>
+            <div><b>${p.counted}</b>đã đếm</div>
+          </div>
+          <div class="bar"><i style="width:${pct}%"></i></div>
+        </a>`;
+      };
+      $('projList').innerHTML =
+        list.map(p => card(projLink(p.code), p.label, p.code, p)).join('') +
+        card(projLink('ALL'), 'Tất cả dự án', '', { total: total, assigned: assigned, counted: counted });
+    }
+
+    // ================= MÀN HÌNH 2: DANH SÁCH THẺ =================
     function renderList() {
       const q = $('q').value.trim().toLowerCase();
       const rows = allTags.filter(t => !q || Object.values(t).join(' ').toLowerCase().includes(q));
+      const showProj = PROJ_ID === 'ALL';
       if (!rows.length) {
         $('listTable').innerHTML = '<tr><td colspan="4" class="hint">Không có thẻ nào phù hợp.</td></tr>';
         return;
@@ -268,14 +291,17 @@
           const assigned = !!(t.location || t.item_code);
           const warn = t.flag ? ' <span title="' + esc(t.flag) + '">⚠</span>' : '';
           return `<tr class="pick" data-id="${esc(t.tag_id)}">
-        <td><span class="dot ${assigned ? 'ok' : 'empty'}"></span><a href="${tagLink(t.tag_id)}">${esc(t.tag_id)}</a>${warn}</td>
+        <td><span class="dot ${assigned ? 'ok' : 'empty'}"></span><a href="${tagLink(t.tag_id)}">${esc(t.tag_id)}</a>${warn}${showProj ? '<br><span class="hint">' + esc(t.projectLabel) + '</span>' : ''}</td>
         <td>${esc(t.location)}</td>
         <td>${esc(t.item_code)}<br><span class="hint">${esc(t.item_name)}</span></td>
         <td>${esc(t.qty_counted !== '' && t.qty_counted != null ? t.qty_counted : '-')}<br><span class="hint">HT: ${esc(t.qty_system !== '' && t.qty_system != null ? t.qty_system : '-')}</span></td>
       </tr>`;
         }).join('');
+      const n = allTags.length, a = allTags.filter(t => t.location || t.item_code).length, c = allTags.filter(t => hasNum(t.qty_counted)).length;
+      $('listStat').textContent = `${n} thẻ · ${a} đã gán hàng · ${c} đã đếm` + (q ? ` · đang lọc ${rows.length}` : '');
     }
 
+    // ================= MÀN HÌNH 3: CHI TIẾT THẺ =================
     function updateVariance() {
       const sysVal = $('qty_system').value.trim();
       const cntVal = $('qty_counted').value.trim();
@@ -297,9 +323,6 @@
 
     function renderBanners(tag) {
       const b = [];
-      if (tag.printed_code && String(tag.item_code || '').trim() !== String(tag.printed_code).trim()) {
-        b.push(`<div class="banner">⚠ Giấy trên pallet đang in mã ${esc(tag.printed_code)}, nhưng thẻ hiện ghi mã ${esc(tag.item_code || '(trống)')}. Cần in lại thẻ.</div>`);
-      }
       if (isCounted(tag) && tag.loc_counted && normLoc(tag.loc_counted) !== normLoc(tag.location)) {
         b.push(`<div class="banner">⚠ Thẻ được đếm tại ${esc(tag.loc_counted)} nhưng vị trí hiện ghi là ${esc(tag.location)}.</div>`);
       }
@@ -312,16 +335,19 @@
       $('banners').innerHTML = b.join('');
     }
 
-    function fill(tag) {
+    function fill(tag, projectLabel) {
       cur = tag;
+      if (projectLabel) cur.projectLabel = projectLabel;
+      const pl = (cur.projectLabel || cur.project || '');
+      $('project_label').value = pl + (cur.project && pl !== cur.project ? ' (' + cur.project + ')' : '');
+      $('title').textContent = 'Thẻ ' + TAG_ID;
       FIELDS.forEach(f => { $(f).value = tag[f] == null ? '' : tag[f]; });
       const assigned = !!(tag.location || tag.item_code);
-      $('chip').textContent = assigned ? 'Đã gán' : 'Thẻ trống';
+      $('chip').textContent = pl ? pl + ' · ' + (assigned ? 'Đã gán' : 'Trống') : (assigned ? 'Đã gán' : 'Thẻ trống');
       $('chip').className = 'chip ' + (assigned ? 'ok' : 'empty');
-      const ver = '';
       $('meta').textContent = tag.updated_at
-        ? `Sửa lần cuối: ${tag.updated_by} - ${tag.updated_at}${ver}`
-        : `Chưa có dữ liệu${ver}`;
+        ? `Sửa lần cuối: ${tag.updated_by} - ${tag.updated_at}`
+        : 'Chưa có dữ liệu';
       $('lookupInfo').textContent = '';
       $('locInfo').textContent = '';
       const parts = [];
@@ -329,6 +355,8 @@
       if (isLocked(tag) && tag.qty_invent !== '' && tag.qty_invent != null) parts.push(`SUM invent hiện tại: ${tag.qty_invent}`);
       $('sumInfo').textContent = parts.join(' | ');
       $('btnRecount').style.display = isCounted(tag) ? '' : 'none';
+      $('backLink').href = projLink(tag.project || 'ALL');
+      $('backLink').textContent = '← Danh sách thẻ' + (pl ? ' ' + pl : '');
       renderBanners(tag);
       updateVariance();
     }
@@ -374,7 +402,7 @@
     async function loadOthers() {
       const code = $('item_code').value.trim();
       if (!code) { renderOthers([]); return; }
-      try { renderOthers(await run('codeLocations', code, $('location').value.trim())); }
+      try { renderOthers(await run('codeLocations', code, $('location').value.trim(), cur ? cur.project : '')); }
       catch (e) { renderOthers([]); }
     }
 
@@ -383,7 +411,7 @@
       return Object.fromEntries(FIELDS.map(f => [f, $(f).value.trim()]));
     }
 
-    async function doSave(fields, action, confirmCode) {
+    async function doSave(fields, action) {
       if (!cur) { say('Chưa tải được dữ liệu thẻ.', 'err'); return; }
       const user = $('user').value.trim();
       if (!user) { say('Hãy nhập tên người sửa.', 'err'); $('user').focus(); return; }
@@ -392,14 +420,8 @@
       ['btnSave', 'btnClear', 'btnRecount'].forEach(id => $(id).disabled = true);
       try {
         const r = await run('saveTag', {
-          tagId: TAG_ID, version: cur.version, fields, user, pin: $('pin').value, action,
-          confirmCodeChange: !!confirmCode
+          tagId: TAG_ID, version: cur.version, fields, user, pin: $('pin').value, action
         });
-        if (r.needConfirm) {
-          if (confirm(r.error)) return await doSave(fields, action, true);
-          say('Đã hủy đổi mã.', 'info');
-          return;
-        }
         if (r.conflict) {
           fill(r.tag); renderHistory(r.history);
           say('Dữ liệu vừa bị người khác đổi. Đã tải lại bản mới.', 'err');
@@ -419,7 +441,7 @@
 
     function save() {
       const fields = formFields();
-      // Pallet bị dời: vị trí thực tế khác vị trí đang ghi trên thẻ -> hỏi xác nhận, ghi vào History
+      // Pallet bị dời: vị trí thực tế khác vị trí đang ghi trên thẻ -> hỏi xác nhận
       if (cur && cur.item_code && cur.location && fields.location &&
           normLoc(fields.location) !== normLoc(cur.location)) {
         if (!confirm(`Pallet này trước ở ${cur.location}, bạn đang ở ${fields.location}. Xác nhận chuyển?`)) return;
@@ -434,16 +456,15 @@
       if (!code) return;
       $('lookupInfo').textContent = 'Đang tra...';
       try {
-        const r = await run('lookupItem', code, $('location').value.trim());
+        const r = await run('lookupItem', code, $('location').value.trim(), cur ? cur.project : '');
         if (!r.found) {
-          $('lookupInfo').textContent = 'Không thấy mã trong hệ thống.';
+          $('lookupInfo').textContent = 'Không thấy mã trong dữ liệu dự án ' + ((cur && cur.projectLabel) || '') + '.';
           renderOthers(r.others || []);
           return;
         }
         if (!$('item_name').value || (r.name && $('item_name').value !== r.name && confirm('Thay tên SP bằng: ' + r.name + '?'))) {
           $('item_name').value = r.name;
         }
-        // Thẻ đã đếm và chưa đổi vị trí / mã: SUM đã chốt, không hiển thị số mới đè lên
         const sameKey = cur && normLoc(cur.location) === normLoc($('location').value) && String(cur.item_code || '').trim() === code;
         const keepLocked = isLocked(cur) && sameKey;
 
@@ -457,7 +478,7 @@
           $('lookupInfo').textContent = n > 1
             ? `Mã này có ở ${n} vị trí. Chọn đúng vị trí bên dưới để lấy SL hệ thống.`
             : `Có ở: ${r.locations}. Nhập đúng vị trí để lấy SL.`;
-          if (!keepLocked) $('qty_system').value = r.qty;   // backend để trống khi mã có nhiều vị trí (không đoán)
+          if (!keepLocked) $('qty_system').value = r.qty;
         }
         renderOthers(r.others || []);
         updateVariance();
@@ -466,26 +487,43 @@
       }
     }
 
-    async function init() {
-      $('user').value = localStorage.getItem('user') || '';
+    // ================= KHỞI ĐỘNG =================
+    async function initHome() {
+      $('title').textContent = 'Chọn dự án';
+      $('chip').style.display = 'none';
+      $('homeView').style.display = '';
+      $('projList').innerHTML = '<div class="card hint">Đang tải...</div>';
+      try { renderProjects(await run('getProjectList')); }
+      catch (e) { $('projList').innerHTML = ''; say(e.message || e, 'err'); }
+    }
 
-      if (!TAG_ID) {
-        $('title').textContent = 'Danh sách thẻ';
-        $('chip').style.display = 'none';
-        $('listView').style.display = '';
-        $('listTable').addEventListener('click', ev => {
-          if (ev.target.closest('a')) return;
-          const tr = ev.target.closest('tr[data-id]');
-          if (tr) window.location.href = tagLink(tr.dataset.id);
-        });
-        try { allTags = await run('getTagList'); renderList(); }
-        catch (e) { say(e.message || e, 'err'); }
-        $('q').addEventListener('input', renderList);
-        return;
-      }
+    async function initList() {
+      $('chip').style.display = 'none';
+      $('listView').style.display = '';
+      $('listBack').href = homeLink();
+      $('title').textContent = PROJ_ID === 'ALL' ? 'Tất cả dự án' : 'Dự án ' + PROJ_ID;
+      $('listTable').innerHTML = '<tr><td class="hint">Đang tải...</td></tr>';
+      $('listTable').addEventListener('click', ev => {
+        if (ev.target.closest('a')) return;
+        const tr = ev.target.closest('tr[data-id]');
+        if (tr) window.location.href = tagLink(tr.dataset.id);
+      });
+      $('q').addEventListener('input', renderList);
+      try {
+        const [tags, projs] = await Promise.all([run('getTagList', PROJ_ID), run('getProjectList')]);
+        allTags = tags;
+        if (PROJ_ID !== 'ALL') {
+          const p = projs.find(x => x.code === PROJ_ID);
+          $('title').textContent = p ? p.label : 'Dự án ' + PROJ_ID;
+          if (p) { $('chip').style.display = ''; $('chip').textContent = p.code; $('chip').className = 'chip proj'; }
+        }
+        renderList();
+      } catch (e) { say(e.message || e, 'err'); $('listTable').innerHTML = ''; }
+    }
 
+    async function initTag() {
       $('title').textContent = 'Thẻ ' + TAG_ID;
-      $('backLink').href = BASE_URL + (SHEET_ID ? '?p=' + encodeURIComponent(SHEET_ID) : '');
+      $('backLink').href = homeLink();
       $('tagView').style.display = '';
 
       $('btnSave').onclick = save;
@@ -519,12 +557,19 @@
           $('tagView').style.display = 'none';
           return;
         }
-        fill(r.tag);
+        fill(r.tag, r.projectLabel);
         renderHistory(r.history);
         loadOthers();
       } catch (e) {
         say(e.message || e, 'err');
       }
+    }
+
+    function init() {
+      $('user').value = localStorage.getItem('user') || '';
+      if (TAG_ID) return initTag();
+      if (PROJ_ID) return initList();
+      return initHome();
     }
 
     init();
