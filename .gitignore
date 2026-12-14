@@ -1,0 +1,19 @@
+# Backend Google Apps Script (chỉ dùng để copy vào Google Sheet)
+backend_apps_script.txt
+BE.txt
+
+# Backend Node.js nội bộ (không đẩy lên Git / Netlify)
+server/
+
+# Tài liệu Word, ảnh chụp tài liệu & script tạo tài liệu
+*.docx
+~$*.docx
+images/
+chup_anh.py
+build_v3_docx.py
+CHANGELOG.md
+
+# File hệ thống & cache
+__pycache__/
+.DS_Store
+Thumbs.db

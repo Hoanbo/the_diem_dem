@@ -5,72 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b6bcb">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b6bcb'/%3E%3Cpath d='M16 34l10 10 22-24' stroke='white' stroke-width='7' fill='none'/%3E%3C/svg%3E">
 <title>Thẻ kiểm đếm QR</title>
-<style>
-:root{--bg:#f4f6f8;--card:#fff;--ink:#1d2733;--mute:#6b7785;--line:#d9dfe6;--brand:#0b6bcb;--ok:#1a7f45;--ok-bg:#e6f4ea;--warn:#b45309;--warn-bg:#fef3c7;--bad:#c62828}
-*{box-sizing:border-box}
-body{margin:0;font:16px/1.4 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:90px}
-.wrap{max-width:560px;margin:0 auto;padding:12px}
-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-h1{font-size:20px;margin:0}
-.hr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap;background:#fff}
-.chip.ok{color:var(--ok);border-color:var(--ok);background:var(--ok-bg)}
-.chip.empty{color:var(--warn);border-color:var(--warn);background:var(--warn-bg)}
-.chip.proj{color:var(--brand);border-color:var(--brand);background:#e8f0fe}
-.tools{display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}
-.tools button{padding:7px 12px;font-size:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
-label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
-label:first-child{margin-top:0}
-input,textarea,select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-input:focus,textarea:focus,select:focus{outline:2px solid var(--brand);border-color:transparent}
-input[readonly]{background:#e9edf2;color:var(--mute);cursor:not-allowed}
-fieldset{border:0;padding:0;margin:0;min-width:0}
-fieldset:disabled{opacity:.55}
-.row{display:flex;gap:8px}.row>*{flex:1}.row .fix{flex:0 0 auto}
-button{font:inherit;padding:11px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
-button.danger{color:var(--bad);border-color:var(--bad)}
-button:disabled{opacity:.5;cursor:not-allowed}
-.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-.actions .primary{flex:1 1 100%}.actions button:not(.primary){flex:1}
-.msg{padding:10px;border-radius:8px;margin-bottom:10px;font-size:14px;display:none}
-.msg.show{display:block}.msg.ok{background:#e6f4ea;color:#14532d}.msg.err{background:#fde8e8;color:#7f1d1d}.msg.info{background:#e8f0fe;color:#1e3a8a}
-.banner{padding:10px;border-radius:8px;margin-bottom:10px;font-size:14px;background:var(--warn-bg);color:#7c2d12;border:1px solid var(--warn)}
-.banner.lock{background:#e8f0fe;color:#1e3a8a;border-color:#b6ccf5}
-.hint{font-size:12px;color:var(--mute);margin-top:4px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-td,th{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
-tr.cur td{background:var(--ok-bg)}tr.pick{cursor:pointer}tr.pick:hover td{background:#eef4fb}
-td.num,th.num{text-align:right}
-tr.grp td{background:#eef1f5;font-weight:700;font-size:13px;cursor:default}
-a{color:var(--brand);text-decoration:none;font-weight:600}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
-.dot.ok{background:var(--ok)}.dot.empty{background:var(--warn)}
-.hist{font-size:12px;color:var(--mute)}.hist div{padding:4px 0;border-bottom:1px dashed var(--line)}
-.proj-card{display:block;color:inherit;font-weight:normal;cursor:pointer;margin-bottom:10px}
-.proj-card:hover{border-color:var(--brand);background:#f7fafd}
-.proj-card .pn{font-size:18px;font-weight:700;color:var(--brand)}.proj-card .pc{font-size:12px;color:var(--mute);margin-left:6px;font-weight:600}
-.proj-stats{display:flex;gap:16px;margin-top:8px;font-size:13px;color:var(--mute)}.proj-stats b{display:block;font-size:18px;color:var(--ink)}
-.bar{height:6px;background:var(--line);border-radius:99px;margin-top:10px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--ok)}
-.chips{display:flex;gap:6px;overflow-x:auto;margin:10px 0 4px;padding-bottom:4px}
-.fc{flex:0 0 auto;font-size:13px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:#fff}
-.fc.on{background:var(--brand);color:#fff;border-color:var(--brand)}
-.vb{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;margin-top:2px}
-.vb.ok{background:var(--ok-bg);color:var(--ok)}.vb.pos{background:#dbeafe;color:#1e40af}.vb.neg{background:#fde8e8;color:var(--bad)}.vb.re{background:var(--warn-bg);color:var(--warn)}
-.ov{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
-.ov .box{background:#fff;border-radius:12px;padding:16px;width:100%;max-width:380px}
-#reader{width:100%;min-height:260px;background:#000;border-radius:8px;overflow:hidden}
-.kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
-.kpi div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
-.kpi b{display:block;font-size:22px}.kpi span{font-size:12px;color:var(--mute)}
-.br{display:flex;align-items:center;gap:8px;font-size:13px;margin:5px 0}
-.br span:first-child{flex:0 0 96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.br .t{flex:1;height:10px;background:var(--line);border-radius:99px;overflow:hidden}.br .t i{display:block;height:100%;background:var(--brand)}
-.br .t i.g{background:var(--ok)}.br .t i.r{background:var(--bad)}
-.br span:last-child{flex:0 0 64px;text-align:right;color:var(--mute)}
-</style>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config = { corePlugins: { preflight: false } };</script>
+<link rel="stylesheet" href="index.css">
 </head>
 <body>
 <div class="wrap">
@@ -83,40 +22,64 @@ a{color:var(--brand);text-decoration:none;font-weight:600}
     </div>
   </header>
   <div class="tools">
-    <button id="btnScan" type="button">📷 Quét thẻ</button>
-    <span id="who"></span>
-    <button id="btnLogout" type="button" style="display:none">Đăng xuất</button>
+    <div class="tools-l"><button id="btnScan" type="button">📷 Quét thẻ</button></div>
+    <div class="tools-r">
+      <span id="who"></span>
+      <button id="btnLogin" type="button" style="display:none">🔑 Đăng nhập</button>
+      <button id="btnLogout" type="button" style="display:none">Đăng xuất</button>
+    </div>
   </div>
   <div id="msg" class="msg"></div>
 
   <div id="homeView" style="display:none">
+    <div id="bossHero" class="boss-hero" style="display:none">
+      <div class="boss-badge">🛡️ Chế độ Giám sát</div>
+      <div class="boss-title">Trung tâm điều hành kiểm kê</div>
+      <div class="boss-sub">Theo dõi tiến độ thời gian thực, đối soát chênh lệch và duyệt đếm lần 2.</div>
+      <a href="?d=1" id="dashLink" class="boss-cta"><span>📊 Mở Dashboard Tổng quan</span><span>→</span></a>
+      <div class="boss-quick">
+        <button type="button" id="btnBossRe" class="boss-qbtn">⚠ Cần đếm lần 2</button>
+        <button type="button" id="btnBossDiff" class="boss-qbtn">📉 Danh sách lệch</button>
+      </div>
+    </div>
     <div id="projList"></div>
-    <div style="margin-top:6px"><a href="?d=1" id="dashLink">📊 Tổng quan (giám sát)</a></div>
   </div>
 
   <div id="listView" style="display:none">
     <div style="margin-bottom:8px"><a id="listBack" href="#">← Danh sách dự án</a></div>
     <div class="card">
-      <input id="q" placeholder="Tìm theo mã thẻ, vị trí, mã SP...">
-      <div id="chips" class="chips"></div>
-      <div class="row" style="align-items:center;margin-top:4px">
-        <select id="sortBy"><option value="loc">Sắp theo vị trí (đi theo tuyến)</option><option value="tag">Sắp theo mã thẻ</option></select>
-        <label style="margin:0;display:flex;gap:6px;align-items:center;flex:0 0 auto"><input type="checkbox" id="quickL" style="width:auto"> Đếm nhanh</label>
+      <div class="list-sticky">
+        <input id="q" placeholder="Tìm theo mã thẻ, vị trí, mã SP...">
+        <div id="chips" class="chips"></div>
+        <div class="row" style="align-items:center;margin-top:4px">
+          <select id="sortBy"><option value="loc">Sắp theo vị trí (đi theo tuyến)</option><option value="tag">Sắp theo mã thẻ</option></select>
+          <label style="margin:0;display:flex;gap:6px;align-items:center;flex:0 0 auto"><input type="checkbox" id="quickL" style="width:auto"> Đếm nhanh</label>
+        </div>
+        <div id="listStat" class="hint"></div>
       </div>
-      <div id="listStat" class="hint"></div>
-      <table id="listTable" style="margin-top:8px"></table>
+      <div id="listTable" class="tlist"></div>
+      <button id="btnMoreList" type="button" class="btn-more" style="display:none"></button>
     </div>
   </div>
 
   <div id="tagView" style="display:none">
-    <div style="margin-bottom:8px"><a id="backLink" href="#">← Danh sách thẻ</a></div>
+    <div class="tag-nav">
+      <a id="backLink" href="#">← Danh sách thẻ</a>
+      <div class="tag-pn">
+        <button id="btnPrevTag" type="button" style="display:none">‹ Thẻ trước</button>
+        <button id="btnNextTag" type="button" style="display:none">Thẻ sau ›</button>
+      </div>
+    </div>
     <div id="banners"></div>
-    <div class="card">
-      <label for="project_label">Dự án</label>
-      <input id="project_label" readonly tabindex="-1">
-      <label for="user">Người sửa (lấy theo PIN)</label>
-      <input id="user" readonly tabindex="-1" placeholder="Sẽ hỏi PIN khi lưu">
-      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--ink)"><input type="checkbox" id="quick" style="width:auto"> Đếm nhanh: lưu xong tự sang thẻ kế</label>
+    <div class="card tag-ctx">
+      <div class="tag-ctx-row">
+        <div class="u-box">
+          <label for="user" style="margin:0 0 3px">Người sửa (lấy theo PIN)</label>
+          <input id="user" readonly tabindex="-1" placeholder="Sẽ hỏi PIN khi lưu">
+        </div>
+        <label style="display:flex;gap:6px;align-items:center;margin:14px 0 0;color:var(--ink);cursor:pointer"><input type="checkbox" id="quick" style="width:auto"> Đếm nhanh</label>
+      </div>
+      <div id="meta" class="hint" style="margin-top:6px"></div>
     </div>
     <div class="card">
       <fieldset id="main">
@@ -134,33 +97,40 @@ a{color:var(--brand);text-decoration:none;font-weight:600}
         <input id="item_name">
         <label for="packing">Quy cách đóng thùng / sắp xếp</label>
         <input id="packing" placeholder="vd 25pcs/1">
-        <div class="row">
-          <div id="sysBox"><label for="qty_system">Số lượng hệ thống (SUM)</label><input id="qty_system" readonly tabindex="-1" placeholder="Theo hệ thống"></div>
-          <div><label for="qty_counted">Số lượng thực tế</label><input id="qty_counted" inputmode="text" placeholder="vd 120 hoặc 25*4+10"></div>
+        <button id="btnCalcToggle" type="button" class="calc-toggle">🧮 Tính theo thùng / lẻ ▾</button>
+        <div id="calcBox" style="display:none">
+          <div class="row" style="margin-top:8px">
+            <input id="boxes" inputmode="numeric" placeholder="Số thùng">
+            <input id="loose" inputmode="numeric" placeholder="Số lẻ">
+          </div>
+          <div id="calcInfo" class="hint">Nhập thùng + lẻ: tự tính theo quy cách (vd 25pcs/1).</div>
         </div>
-        <div class="row" style="margin-top:8px">
-          <input id="boxes" inputmode="numeric" placeholder="Số thùng">
-          <input id="loose" inputmode="numeric" placeholder="Số lẻ">
+        <div class="row" style="margin-top:10px">
+          <div id="sysBox"><label for="qty_system">SL hệ thống (SUM)</label><input id="qty_system" readonly tabindex="-1" placeholder="Theo hệ thống"></div>
+          <div><label for="qty_counted">Số lượng thực tế</label><input id="qty_counted" class="qty-hero" inputmode="text" placeholder="vd 120 hoặc 25*4+10"></div>
         </div>
-        <div id="calcInfo" class="hint">Nhập thùng + lẻ: tự tính theo quy cách (vd 25pcs/1).</div>
         <div id="varianceInfo" class="hint"></div>
         <div id="sumInfo" class="hint"></div>
-        <label for="last_count_date">Ngày kiểm</label>
-        <div class="row"><input id="last_count_date" type="date"><button class="fix" id="btnToday" type="button">Hôm nay</button></div>
-        <label for="note">Ghi chú</label>
-        <textarea id="note" rows="2"></textarea>
-        <div class="actions">
-          <button class="primary" id="btnSave" type="button">Lưu</button>
+        <div class="actions" style="margin-top:10px">
           <button id="btnRecount" type="button">Đếm lại</button>
           <button class="danger" id="btnClear" type="button">Gỡ thẻ</button>
         </div>
       </fieldset>
-      <div class="row" style="margin-top:10px;align-items:center">
-        <label class="fix" style="margin:0"><span class="chip" style="cursor:pointer;font-size:14px;padding:8px 12px;display:inline-block">📷 Chụp ảnh<input id="photoIn" type="file" accept="image/*" capture="environment" style="display:none"></span></label>
-        <span id="photoLink" class="hint"></span>
-      </div>
-      <div id="meta" class="hint"></div>
     </div>
+
+    <details class="acc" id="extraCard">
+      <summary><span>📝 Ngày kiểm, Ghi chú &amp; Ảnh</span><span id="extraHint" class="hint" style="margin:0 8px 0 auto"></span></summary>
+      <div class="acc-body">
+        <label for="last_count_date" style="margin-top:0">Ngày kiểm</label>
+        <div class="row"><input id="last_count_date" type="date"><button class="fix" id="btnToday" type="button">Hôm nay</button></div>
+        <label for="note">Ghi chú</label>
+        <textarea id="note" rows="2"></textarea>
+        <div class="row" style="margin-top:10px;align-items:center">
+          <label class="fix" style="margin:0"><span class="chip" style="cursor:pointer;font-size:13px;padding:7px 12px;display:inline-block">📷 Chụp ảnh<input id="photoIn" type="file" accept="image/*" capture="environment" style="display:none"></span></label>
+          <span id="photoLink" class="hint"></span>
+        </div>
+      </div>
+    </details>
 
     <div class="card" id="c2Card" style="display:none">
       <b>Đếm lần 2</b>
@@ -169,20 +139,40 @@ a{color:var(--brand);text-decoration:none;font-weight:600}
       <button id="c2Accept" type="button" style="display:none;margin-top:8px;width:100%">Chấp nhận số lần 2 làm kết quả</button>
     </div>
 
-    <div class="card" id="othersCard" style="display:none">
-      <b>Các vị trí khác của mã này</b>
-      <div id="othersSummary" class="hint"></div>
-      <div class="hint">Chạm vào một dòng để chọn vị trí đó cho thẻ.</div>
-      <table id="othersTable" style="margin-top:6px"></table>
-    </div>
-    <div class="card"><b>Lịch sử gần đây</b><div id="hist" class="hist" style="margin-top:6px"></div></div>
+    <details class="acc" id="othersCard" style="display:none">
+      <summary><span id="othersTitle">📍 Các vị trí khác của mã này</span></summary>
+      <div class="acc-body">
+        <div id="othersSummary" class="hint" style="margin-top:0"></div>
+        <div class="hint">Chạm vào một dòng để chọn vị trí đó cho thẻ.</div>
+        <table id="othersTable" style="margin-top:6px"></table>
+      </div>
+    </details>
+
+    <details class="acc" id="histCard">
+      <summary><span id="histTitle">🕒 Lịch sử gần đây</span></summary>
+      <div class="acc-body"><div id="hist" class="hist"></div></div>
+    </details>
   </div>
 
   <div id="dashView" style="display:none">
-    <div style="margin-bottom:8px"><a id="dashBack" href="#">← Danh sách dự án</a></div>
+    <div class="dash-top">
+      <a id="dashBack" href="#">← Danh sách dự án</a>
+      <div class="dash-ctl">
+        <select id="dashProj" style="display:none"><option value="ALL">Tất cả dự án</option></select>
+        <button id="btnDashRefresh" type="button" class="btn-refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span>Làm mới</span>
+        </button>
+      </div>
+    </div>
     <div id="dash"></div>
   </div>
 </div>
+
+<div id="dashModal" class="ov"><div class="box" style="max-width:520px;max-height:82vh;display:flex;flex-direction:column">
+  <div class="card-h" style="margin-bottom:8px"><b id="dmTitle">Chi tiết</b><button id="dmClose" type="button" style="padding:4px 10px;font-size:13px">Đóng</button></div>
+  <div id="dmBody" style="overflow-y:auto;font-size:13px"></div>
+</div></div>
 
 <div id="loginBox" class="ov"><div class="box">
   <b>Nhập PIN của bạn</b>
@@ -198,543 +188,25 @@ a{color:var(--brand);text-decoration:none;font-weight:600}
   <button id="scanClose" type="button" style="width:100%;margin-top:10px">Đóng</button>
 </div></div>
 
-<script>
-// ================= CẤU HÌNH =================
-const API_URL = "https://script.google.com/macros/s/AKfycbzTn3S7asPh6T8NuNEy5YwnwcPj-6NLxLdstrwc4TeM1Eois9dm-CTckEJThZ2qM6hP/exec";
-const params = new URLSearchParams(location.search);
-const cleanId = v => String(v || '').replace(/[^A-Za-z0-9_-]/g, '');
-const TAG_ID = cleanId(params.get('t'));
-const PROJ_ID = (params.get('j') || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-const IS_DASH = params.get('d') === '1';
-const DEFAULT_SHEET_ID = "1bSWcEmlgTi0MV56LL_UEeBNK-gqzEjPsynYmvkZc-4Q";
-const LS = {
-  get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } },
-  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-};
-const SHEET_ID = (() => {
-  const u = cleanId(params.get('p'));
-  if (u) { LS.set('sheetId', u); return u; }
-  return cleanId(LS.get('sheetId', '')) || cleanId(DEFAULT_SHEET_ID);
-})();
-const BASE_URL = location.origin + location.pathname;
-const pq = () => (SHEET_ID ? 'p=' + encodeURIComponent(SHEET_ID) : '');
-const tagLink = id => BASE_URL + '?' + (SHEET_ID ? pq() + '&' : '') + 't=' + encodeURIComponent(id);
-const projLink = c => BASE_URL + '?' + (SHEET_ID ? pq() + '&' : '') + 'j=' + encodeURIComponent(c);
-const homeLink = () => BASE_URL + (SHEET_ID ? '?' + pq() : '');
+<div id="syncModal" class="ov"><div class="box" style="max-width:460px;max-height:80vh;display:flex;flex-direction:column">
+  <div class="card-h" style="margin-bottom:8px"><b>Hàng đợi đồng bộ (<span id="syncCnt">0</span>)</b><button id="syncClose" type="button" style="padding:4px 10px;font-size:13px">Đóng</button></div>
+  <div id="syncBody" style="overflow-y:auto;font-size:13px;flex:1"></div>
+  <button id="syncNowBtn" type="button" class="primary" style="margin-top:10px;width:100%">Đồng bộ ngay</button>
+</div></div>
 
-const FIELDS = ['location','item_code','item_name','packing','qty_system','qty_counted','last_count_date','note'];
-const $ = id => document.getElementById(id);
-let cur = null, allTags = [], session = LS.get('session', null);
-const device = (() => { let d = LS.get('device', ''); if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); LS.set('device', d); } return d; })();
-const isBoss = () => !!session && session.role === 'SUPERVISOR';
+<div id="photoModal" class="ov"><div class="box" style="max-width:540px;max-height:88vh;display:flex;flex-direction:column;gap:10px">
+  <div class="card-h" style="margin:0"><b>Ảnh đính kèm</b><button id="pmClose" type="button" style="padding:4px 10px;font-size:13px">Đóng</button></div>
+  <img id="pmImg" alt="Ảnh thẻ kiểm đếm" style="max-width:100%;max-height:66vh;object-fit:contain;border-radius:10px;background:#f1f5f9">
+  <a id="pmLink" href="#" target="_blank" rel="noopener" style="text-align:center;font-size:13px">Mở ảnh gốc trên Google Drive ↗</a>
+</div></div>
 
-// ================= GỌI API (có cache đọc + phát hiện mất mạng) =================
-const READ = ['getTag','getTagList','getProjectList','lookupItem','codeLocations'];
-async function run(fn, ...args) {
-  const body = { fn, args, token: session ? session.token : '', device };
-  if (SHEET_ID) body.sheetId = SHEET_ID;
-  const ck = 'c:' + fn + ':' + JSON.stringify(args);
-  let data;
-  try {
-    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
-    if (!res.ok) throw new TypeError('HTTP ' + res.status);
-    data = await res.json();
-  } catch (e) {
-    if (e instanceof TypeError) {
-      if (READ.includes(fn)) { const c = LS.get(ck, null); if (c !== null) { setOffline(true); return c; } }
-      setOffline(true);
-      const er = new Error('Không có mạng.'); er.offline = true; throw er;
-    }
-    throw e;
-  }
-  setOffline(false);
-  if (data.needLogin) { session = null; LS.set('session', null); applyRole(); const er = new Error(data.error); er.needLogin = true; throw er; }
-  if (data.error) throw new Error(data.error);
-  if (READ.includes(fn)) LS.set(ck, data.result);
-  return data.result;
-}
-function setOffline(v) { $('off').style.display = v ? '' : 'none'; }
-function say(text, type) {
-  const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (type || 'info');
-  if (type === 'ok') setTimeout(() => { m.className = 'msg'; }, 3500);
-}
-const esc = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
-const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-const normLoc = s => String(s || '').trim().toUpperCase().replace(/^R(?=\d)/, '');
-const hasNum = v => v !== '' && v != null && !Number.isNaN(Number(String(v).replace(/,/g, '')));
-const assigned = t => !!(t.location || t.item_code);
-const counted = t => hasNum(t.qty_counted) || !!t.hidden1;
-const isCounted = t => !!t && counted(t);
-const isLocked = t => isCounted(t) && !!t.sum_locked_at;
+<div id="stickyBar" class="sticky-bar">
+  <div class="sticky-in">
+    <button id="btnStickySave" type="button" class="primary">💾 Lưu</button>
+    <button id="btnStickyNext" type="button" style="display:none">Lưu &amp; Tiếp ›</button>
+  </div>
+</div>
 
-// ================= ĐĂNG NHẬP PIN =================
-function applyRole() {
-  $('who').textContent = session ? '👤 ' + session.name + (isBoss() ? ' (giám sát)' : '') : 'Chưa đăng nhập (chỉ xem)';
-  $('btnLogout').style.display = session ? '' : 'none';
-  if ($('user')) { $('user').value = session ? session.name : ''; }
-  if (cur) applyMode();
-}
-function askLogin() {
-  return new Promise(res => {
-    const box = $('loginBox'); box.style.display = 'flex';
-    $('loginPin').value = ''; $('loginErr').textContent = ''; setTimeout(() => $('loginPin').focus(), 50);
-    const done = v => { box.style.display = 'none'; res(v); };
-    $('loginCancel').onclick = () => done(false);
-    $('loginPin').onkeydown = e => { if (e.key === 'Enter') $('loginOk').click(); };
-    $('loginOk').onclick = async () => {
-      try { session = await run('login', $('loginPin').value.trim()); LS.set('session', session); applyRole(); done(true); }
-      catch (e) { $('loginErr').textContent = e.message; }
-    };
-  });
-}
-const ensureLogin = async () => session ? true : askLogin();
-$('btnLogout').onclick = () => { session = null; LS.set('session', null); applyRole(); say('Đã đăng xuất.', 'ok'); if (!TAG_ID) location.reload(); };
-
-// ================= QUÉT QR / MÃ VẠCH =================
-let qr = null;
-function loadScanLib() {
-  return new Promise((ok, no) => {
-    if (window.Html5Qrcode) return ok();
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
-    s.onload = ok; s.onerror = () => no(new Error('Không tải được thư viện quét (cần mạng lần đầu).'));
-    document.head.appendChild(s);
-  });
-}
-async function scan(title, cb) {
-  $('scanTitle').textContent = title; $('scanErr').textContent = ''; $('scanBox').style.display = 'flex';
-  try {
-    await loadScanLib();
-    qr = new Html5Qrcode('reader');
-    await qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 240 } }, txt => { stopScan(); cb(txt); }, () => {});
-  } catch (e) { $('scanErr').textContent = 'Không mở được camera: ' + (e.message || e); }
-}
-function stopScan() {
-  $('scanBox').style.display = 'none';
-  if (qr) { const q = qr; qr = null; q.stop().then(() => q.clear()).catch(() => {}); }
-}
-$('scanClose').onclick = stopScan;
-function parseTag(txt) {
-  try { const u = new URL(txt); if (u.origin === location.origin && u.searchParams.get('t')) return { url: txt }; const t = u.searchParams.get('t'); if (t) return { id: cleanId(t) }; } catch (e) {}
-  const m = String(txt).trim().toUpperCase().match(/^[A-Z0-9]+-\d+$/);
-  return m ? { id: m[0] } : null;
-}
-function openScanTag() {
-  scan('Quét thẻ QR', txt => {
-    const r = parseTag(txt);
-    if (!r) return say('Mã QR không phải thẻ kiểm đếm.', 'err');
-    location.href = r.url || tagLink(r.id);
-  });
-}
-$('btnScan').onclick = openScanTag;
-
-// ================= HÀNG ĐỢI OFFLINE =================
-const getQ = () => LS.get('queue', []);
-function setQ(q) { LS.set('queue', q); updateSyncChip(); }
-function updateSyncChip() {
-  const n = getQ().length, c = $('sync');
-  c.style.display = n ? '' : 'none'; c.textContent = n + ' thẻ chờ đồng bộ';
-}
-$('sync').onclick = () => sync(true);
-let syncing = false;
-async function sync(manual) {
-  if (syncing || !getQ().length) return;
-  syncing = true;
-  try {
-    let q = getQ(), ok = 0;
-    while (q.length) {
-      if (!session) { if (manual && await askLogin()) continue; say('Cần đăng nhập PIN để đồng bộ.', 'err'); break; }
-      try {
-        const r = await run('saveTag', q[0].p);
-        if (!r.ok) say('Thẻ ' + q[0].p.tagId + ' không đồng bộ được: ' + (r.error || 'lỗi'), 'err');
-        else ok++;
-        q.shift(); setQ(q);
-      } catch (e) { if (e.offline) break; if (e.needLogin) continue; say(e.message, 'err'); break; }
-    }
-    if (ok) say('Đã đồng bộ ' + ok + ' thẻ.', 'ok');
-  } finally { syncing = false; }
-}
-addEventListener('online', () => sync());
-
-// ================= MÀN HÌNH 1: DỰ ÁN =================
-function renderProjects(list) {
-  if (!list || !list.length) { $('projList').innerHTML = '<div class="card hint">Chưa có dự án nào.</div>'; return; }
-  const sum = k => list.reduce((s, p) => s + p[k], 0);
-  const card = (href, name, code, p) => {
-    const pct = p.assigned ? Math.round(p.counted * 100 / p.assigned) : 0;
-    return `<a class="card proj-card" href="${href}"><div><span class="pn">${esc(name)}</span>${code ? `<span class="pc">${esc(code)}</span>` : ''}</div>
-      <div class="proj-stats"><div><b>${p.total}</b>thẻ</div><div><b>${p.assigned}</b>đã gán hàng</div><div><b>${p.counted}</b>đã đếm</div></div>
-      <div class="bar"><i style="width:${pct}%"></i></div></a>`;
-  };
-  $('projList').innerHTML = list.map(p => card(projLink(p.code), p.label, p.code, p)).join('') +
-    card(projLink('ALL'), 'Tất cả dự án', '', { total: sum('total'), assigned: sum('assigned'), counted: sum('counted') });
-}
-
-// ================= MÀN HÌNH 2: DANH SÁCH THẺ =================
-const FILTERS = [['assigned','Đã gán'],['todo','Chưa đếm'],['done','Đã đếm'],['diff','Lệch',1],['re','Đếm lần 2'],['warn','Cảnh báo',1],['empty','Thẻ trống'],['all','Tất cả']];
-const PRED = {
-  assigned, todo: t => assigned(t) && !counted(t), done: counted,
-  diff: t => counted(t) && t.variance !== '' && t.variance != null && Number(t.variance) !== 0,
-  re: t => !!t.needs2, warn: t => !!t.flag, empty: t => !assigned(t), all: () => true
-};
-let flt = LS.get('flt', 'assigned'), sortBy = LS.get('sort', 'loc');
-const rackOf = t => normLoc(t.location).split('-')[0] || '(chưa có vị trí)';
-
-function badge(t) {
-  if (t.needs2) return '<span class="vb re">Đếm lần 2</span>';
-  if (!counted(t)) return '';
-  if (isBoss() && t.variance !== '' && t.variance != null) {
-    const v = Number(t.variance);
-    return v === 0 ? '<span class="vb ok">Khớp</span>' : `<span class="vb ${v > 0 ? 'pos' : 'neg'}">${v > 0 ? '+' : ''}${v}</span>`;
-  }
-  return '<span class="vb ok">✓</span>';
-}
-
-function renderList() {
-  if (!PRED[flt] || (['diff','warn'].includes(flt) && !isBoss())) flt = 'assigned';
-  $('chips').innerHTML = FILTERS.filter(f => !f[2] || isBoss()).map(f => `<button class="fc ${f[0] === flt ? 'on' : ''}" data-f="${f[0]}">${f[1]}</button>`).join('');
-  $('sortBy').value = sortBy;
-  const q = $('q').value.trim().toLowerCase();
-  let rows = allTags.filter(PRED[flt]).filter(t => !q || Object.values(t).join(' ').toLowerCase().includes(q));
-  const byLoc = (a, b) => (normLoc(a.location) || '~').localeCompare(normLoc(b.location) || '~', undefined, { numeric: true }) || a.tag_id.localeCompare(b.tag_id, undefined, { numeric: true });
-  rows.sort(sortBy === 'loc' ? byLoc : (a, b) => a.tag_id.localeCompare(b.tag_id, undefined, { numeric: true }));
-  sessionStorage.setItem('order', JSON.stringify(rows.map(t => [t.tag_id, counted(t) ? 1 : 0, assigned(t) ? 1 : 0])));
-  const rs = {};
-  allTags.filter(assigned).forEach(t => { const r = rs[rackOf(t)] || (rs[rackOf(t)] = [0, 0]); r[0]++; if (counted(t)) r[1]++; });
-  const showProj = PROJ_ID === 'ALL';
-  let html = '<tr><th>Thẻ</th><th>Vị trí</th><th>Mã / Tên</th><th>SL</th></tr>', lastR = null;
-  if (!rows.length) html += '<tr><td colspan="4" class="hint">Không có thẻ nào phù hợp.</td></tr>';
-  rows.forEach(t => {
-    if (sortBy === 'loc') {
-      const rk = rackOf(t);
-      if (rk !== lastR) { lastR = rk; const s = rs[rk] || [0, 0]; html += `<tr class="grp"><td colspan="4">Dãy ${esc(rk)} · đã đếm ${s[1]}/${s[0]}</td></tr>`; }
-    }
-    const warn = t.flag ? ' <span title="' + esc(t.flag) + '">⚠</span>' : '';
-    const hs = isBoss() ? `<br><span class="hint">HT: ${esc(t.qty_system !== '' && t.qty_system != null ? t.qty_system : '-')}</span>` : '';
-    const ct = t.hidden1 ? '✓' : (t.qty_counted !== '' && t.qty_counted != null ? t.qty_counted : '-');
-    html += `<tr class="pick" data-id="${esc(t.tag_id)}"><td><span class="dot ${assigned(t) ? 'ok' : 'empty'}"></span><a href="${tagLink(t.tag_id)}">${esc(t.tag_id)}</a>${warn}${showProj ? '<br><span class="hint">' + esc(t.projectLabel) + '</span>' : ''}</td>
-      <td>${esc(t.location)}</td><td>${esc(t.item_code)}<br><span class="hint">${esc(t.item_name)}</span></td>
-      <td>${esc(ct)}${hs}<br>${badge(t)}</td></tr>`;
-  });
-  $('listTable').innerHTML = html;
-  const n = allTags.length, a = allTags.filter(assigned).length, c = allTags.filter(counted).length;
-  $('listStat').textContent = `${n} thẻ · ${a} đã gán hàng · ${c} đã đếm · hiển thị ${rows.length}`;
-}
-
-// ================= MÀN HÌNH 3: CHI TIẾT THẺ =================
-function evalQty(s) {
-  s = String(s || '').trim().toLowerCase().replace(/,/g, '').replace(/[x×]/g, '*');
-  if (!s) return '';
-  if (!/^[0-9+\-*/(). ]+$/.test(s)) return null;
-  try { const v = Function('"use strict";return (' + s + ')')(); return Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null; } catch (e) { return null; }
-}
-function onQtyInput() {
-  const raw = $('qty_counted').value.trim(), v = evalQty(raw);
-  $('calcInfo').textContent = (v !== '' && v !== null && /[+\-*/()xX×]/.test(raw)) ? '= ' + v : (v === null ? 'Biểu thức không hợp lệ.' : 'Nhập thùng + lẻ: tự tính theo quy cách (vd 25pcs/1).');
-  updateVariance();
-}
-function onBoxInput() {
-  const per = parseInt((($('packing').value || '').match(/(\d+)/) || [])[1], 10);
-  if (!per) { $('calcInfo').textContent = 'Chưa có quy cách (vd 25pcs/1) nên không tự tính được.'; return; }
-  const b = Number($('boxes').value) || 0, l = Number($('loose').value) || 0;
-  $('qty_counted').value = b * per + l;
-  $('calcInfo').textContent = `${b} × ${per} + ${l} = ${b * per + l}`;
-  updateVariance();
-}
-function updateVariance() {
-  const el = $('varianceInfo'); el.textContent = ''; el.style.color = '';
-  if (!isBoss()) return;
-  const sysVal = $('qty_system').value.trim(), cnt = evalQty($('qty_counted').value);
-  if (sysVal === '' || cnt === '' || cnt === null || !hasNum(sysVal)) return;
-  const diff = cnt - Number(sysVal.replace(/,/g, ''));
-  el.textContent = diff === 0 ? 'Đối chiếu thẻ này: Khớp (Chênh lệch: 0)' : `Đối chiếu thẻ này: Chênh lệch ${diff > 0 ? '+' : ''}${diff}`;
-  el.style.color = diff === 0 ? 'var(--ok)' : 'var(--bad)';
-}
-function renderBanners(tag) {
-  const b = [];
-  if (isCounted(tag) && tag.loc_counted && normLoc(tag.loc_counted) !== normLoc(tag.location))
-    b.push(`<div class="banner">⚠ Thẻ được đếm tại ${esc(tag.loc_counted)} nhưng vị trí hiện ghi là ${esc(tag.location)}.</div>`);
-  if (tag.flag && isCounted(tag) && isBoss())
-    b.push(`<div class="banner">⚠ ${esc(tag.flag)}: SUM đã chốt = ${esc(tag.qty_system)}, invent hiện tại = ${esc(tag.qty_invent)}. Chấp nhận số đã chốt hoặc bấm "Đếm lại".</div>`);
-  if (isLocked(tag)) b.push(`<div class="banner lock">🔒 SUM đã chốt lúc ${esc(tag.sum_locked_at)}. Invent đổi sau đó sẽ không ghi đè.</div>`);
-  if (tag.needs2) b.push('<div class="banner">Số đếm lệch vượt ngưỡng cho phép: cần một người khác đếm lần 2.</div>');
-  $('banners').innerHTML = b.join('');
-}
-function applyMode() {
-  const boss = isBoss(), re2 = !boss && !!cur.needs2, has2 = cur.qty_count2 !== '' && cur.qty_count2 != null;
-  $('main').disabled = re2;
-  $('btnSave').style.display = re2 ? 'none' : '';
-  $('btnRecount').style.display = (boss && isCounted(cur)) ? '' : 'none';
-  $('btnClear').style.display = boss ? '' : 'none';
-  $('sysBox').style.display = boss ? '' : 'none';
-  const showIn = re2 || (boss && isCounted(cur) && !has2);
-  $('c2Card').style.display = (showIn || (boss && has2)) ? '' : 'none';
-  $('c2In').style.display = showIn ? '' : 'none';
-  $('c2Accept').style.display = (boss && has2) ? '' : 'none';
-  $('c2Info').textContent = boss
-    ? `Lần 1: ${cur.qty_counted === '' ? '-' : cur.qty_counted} · Lần 2: ${has2 ? cur.qty_count2 + ' (' + (cur.count2_by || '?') + ')' : 'chưa có'} · Hệ thống: ${cur.qty_system === '' ? '-' : cur.qty_system}`
-    : 'Đếm độc lập, không xem số lần 1. Người đếm lần 1 không được tự đếm lần 2.';
-  updateVariance();
-}
-function showPhoto() { $('photoLink').innerHTML = cur && cur.photo_url ? `<a href="${esc(cur.photo_url)}" target="_blank" rel="noopener">Xem ảnh đã chụp</a>` : 'Chưa có ảnh.'; }
-
-function fill(tag, projectLabel) {
-  cur = tag; if (projectLabel) cur.projectLabel = projectLabel;
-  const pl = cur.projectLabel || cur.project || '';
-  $('project_label').value = pl + (cur.project && pl !== cur.project ? ' (' + cur.project + ')' : '');
-  $('title').textContent = 'Thẻ ' + TAG_ID;
-  FIELDS.forEach(f => { $(f).value = tag[f] == null ? '' : tag[f]; });
-  $('boxes').value = ''; $('loose').value = '';
-  const as = assigned(tag);
-  $('chip').textContent = pl ? pl + ' · ' + (as ? 'Đã gán' : 'Trống') : (as ? 'Đã gán' : 'Thẻ trống');
-  $('chip').className = 'chip ' + (as ? 'ok' : 'empty');
-  $('meta').textContent = tag.updated_at ? `Sửa lần cuối: ${tag.updated_by} - ${tag.updated_at}` : 'Chưa có dữ liệu';
-  $('lookupInfo').textContent = ''; $('locInfo').textContent = '';
-  const parts = [];
-  if (isCounted(tag) && tag.loc_counted) parts.push(`Đếm tại: ${tag.loc_counted}`);
-  if (isBoss() && isLocked(tag) && tag.qty_invent !== '' && tag.qty_invent != null) parts.push(`SUM invent hiện tại: ${tag.qty_invent}`);
-  $('sumInfo').textContent = parts.join(' | ');
-  $('backLink').href = projLink(tag.project || 'ALL');
-  $('backLink').textContent = '← Danh sách thẻ' + (pl ? ' ' + pl : '');
-  renderBanners(tag); showPhoto(); applyMode();
-}
-function renderHistory(h) {
-  $('hist').innerHTML = (h && h.length)
-    ? h.map(r => `<div>${esc(r[0])} - <b>${esc(r[2])}</b> (${esc(r[3])})<br>${esc(r[4])}: ${esc(r[5])} → ${esc(r[6])}</div>`).join('') : 'Chưa có lịch sử.';
-}
-function renderOthers(list) {
-  const card = $('othersCard');
-  if (!list || !list.length) { card.style.display = 'none'; return; }
-  card.style.display = '';
-  const boss = isBoss(), curLoc = normLoc($('location').value);
-  const num = v => (v === '' || v == null || Number.isNaN(Number(v))) ? 0 : Number(v);
-  const totInv = list.reduce((s, x) => s + num(x.qty), 0), totTags = list.reduce((s, x) => s + (x.tags || 0), 0);
-  const totCnt = list.reduce((s, x) => s + num(x.counted), 0), totN = list.reduce((s, x) => s + (x.nCounted || 0), 0);
-  const inInvent = list.filter(x => !x.noInvent);
-  $('othersSummary').textContent = `Mã này có trong invent ở ${inInvent.length} vị trí: ` + (inInvent.map(x => x.loc).join(', ') || '(không có)') +
-    (list.length > inInvent.length ? `. Có thẻ ở ${list.length - inInvent.length} vị trí không còn trong invent.` : '.');
-  $('othersTable').innerHTML = '<tr><th>Vị trí</th><th class="num">Invent</th><th class="num">Thẻ</th><th class="num">Đã đếm</th></tr>' +
-    list.map(x => {
-      const isCur = curLoc && normLoc(x.loc) === curLoc;
-      const c = x.nCounted ? `${esc(x.counted)} (${x.nCounted}/${x.tags} thẻ)` : '-';
-      return `<tr class="pick ${isCur ? 'cur' : ''}" data-loc="${esc(x.loc)}"><td>${esc(x.loc)}${isCur ? ' ◄' : ''}${x.noInvent ? '<br><span class="hint">không có trong invent</span>' : ''}</td>
-        <td class="num">${boss && x.qty !== '' ? esc(x.qty) : '-'}</td><td class="num">${x.tags}</td><td class="num">${c}</td></tr>`;
-    }).join('') +
-    `<tr><td><b>Tổng (${list.length} vị trí)</b></td><td class="num"><b>${boss ? totInv : '-'}</b></td><td class="num"><b>${totTags}</b></td><td class="num"><b>${totN ? totCnt + ' (' + totN + '/' + totTags + ' thẻ)' : '-'}</b></td></tr>`;
-  $('othersTable').querySelectorAll('tr.pick').forEach(tr => { tr.onclick = () => { $('location').value = tr.dataset.loc; lookup(); }; });
-}
-async function loadOthers() {
-  const code = $('item_code').value.trim();
-  if (!code) return renderOthers([]);
-  try { renderOthers(await run('codeLocations', code, $('location').value.trim(), cur ? cur.project : '')); } catch (e) { renderOthers([]); }
-}
-
-// ================= LƯU / THAO TÁC =================
-function formFields() {
-  const f = Object.fromEntries(FIELDS.map(k => [k, $(k).value.trim()]));
-  return f;
-}
-function goNext() {
-  const order = JSON.parse(sessionStorage.getItem('order') || '[]');
-  const i = order.findIndex(x => x[0] === TAG_ID);
-  if (i >= 0) {
-    order[i][1] = 1; sessionStorage.setItem('order', JSON.stringify(order));
-    for (let k = i + 1; k < order.length; k++) if (!order[k][1] && order[k][2]) { location.href = tagLink(order[k][0]); return; }
-    say('Đã hết thẻ cần đếm trong danh sách.', 'ok');
-    setTimeout(() => { location.href = projLink(cur.project || 'ALL'); }, 900);
-    return;
-  }
-  openScanTag();
-}
-const quickOn = () => $('quick').checked;
-
-async function doSave(fields, action) {
-  if (!cur) return say('Chưa tải được dữ liệu thẻ.', 'err');
-  if (!(await ensureLogin())) return say('Cần đăng nhập PIN để lưu.', 'err');
-  const btns = ['btnSave', 'btnClear', 'btnRecount'];
-  btns.forEach(id => $(id).disabled = true);
-  let retry = false;
-  const p = { tagId: TAG_ID, version: cur.version, fields, action };
-  try {
-    const r = await run('saveTag', p);
-    if (r.conflict) { fill(r.tag); renderHistory(r.history); say('Dữ liệu vừa bị người khác đổi. Đã tải lại bản mới.', 'err'); }
-    else if (!r.ok) say(r.error || 'Lỗi không rõ', 'err');
-    else {
-      fill(r.tag); renderHistory(r.history); say(r.nochange ? 'Không thay đổi.' : 'Đã lưu.', 'ok');
-      if (quickOn() && fields.qty_counted !== '' && action !== 'GỠ THẺ') { setTimeout(goNext, 500); return; }
-    }
-    loadOthers();
-  } catch (e) {
-    if (e.needLogin) retry = true;
-    else if (e.offline && ['SỬA', 'CHUYỂN VỊ TRÍ'].includes(action)) {
-      const q = getQ(); q.push({ p: { tagId: TAG_ID, version: null, fields, action }, at: Date.now() }); setQ(q);
-      Object.assign(cur, fields); cur.hidden1 = false;
-      say('Mất mạng: đã lưu tạm trên máy, sẽ đồng bộ khi có mạng.', 'ok');
-      if (quickOn() && fields.qty_counted !== '') setTimeout(goNext, 600);
-    } else say('Lỗi: ' + (e.message || e), 'err');
-  } finally { btns.forEach(id => $(id).disabled = false); }
-  if (retry) { say('Phiên hết hạn, nhập lại PIN.', 'err'); if (await askLogin()) doSave(fields, action); }
-}
-function save() {
-  const fields = formFields();
-  const v = evalQty(fields.qty_counted);
-  if (v === null) return say('Số lượng thực tế không hợp lệ.', 'err');
-  fields.qty_counted = v === '' ? '' : String(v);
-  if (cur && cur.item_code && cur.location && fields.location && normLoc(fields.location) !== normLoc(cur.location)) {
-    if (!confirm(`Pallet này trước ở ${cur.location}, bạn đang ở ${fields.location}. Xác nhận chuyển?`)) return;
-    return doSave(fields, 'CHUYỂN VỊ TRÍ');
-  }
-  doSave(fields, 'SỬA');
-}
-async function saveC2(accept) {
-  if (!(await ensureLogin())) return;
-  const v = accept ? '' : evalQty($('c2q').value);
-  if (!accept && (v === '' || v === null)) return say('Nhập số đếm lần 2 hợp lệ.', 'err');
-  try {
-    const r = await run('saveCount2', { tagId: TAG_ID, value: v, accept: !!accept });
-    fill(r.tag); renderHistory(r.history); $('c2q').value = ''; say('Đã lưu.', 'ok');
-    if (quickOn() && !accept) setTimeout(goNext, 500);
-  } catch (e) { say(e.message || e, 'err'); }
-}
-function resizeImg(file) {
-  return new Promise((ok, no) => {
-    const img = new Image();
-    img.onload = () => {
-      const s = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      ok(c.toDataURL('image/jpeg', 0.7).split(',')[1]);
-    };
-    img.onerror = () => no(new Error('Không đọc được ảnh.')); img.src = URL.createObjectURL(file);
-  });
-}
-async function lookup() {
-  const code = $('item_code').value.trim(); if (!code) return;
-  $('lookupInfo').textContent = 'Đang tra...';
-  try {
-    const r = await run('lookupItem', code, $('location').value.trim(), cur ? cur.project : '');
-    if (!r.found) { $('lookupInfo').textContent = 'Không thấy mã trong dữ liệu dự án ' + ((cur && cur.projectLabel) || '') + '.'; return renderOthers(r.others || []); }
-    if (!$('item_name').value || (r.name && $('item_name').value !== r.name && confirm('Thay tên SP bằng: ' + r.name + '?'))) $('item_name').value = r.name;
-    const keepLocked = isLocked(cur) && cur && normLoc(cur.location) === normLoc($('location').value) && String(cur.item_code || '').trim() === code;
-    const boss = isBoss();
-    if (r.exact) {
-      if (!keepLocked && boss) $('qty_system').value = r.qty;
-      $('lookupInfo').textContent = !boss ? 'Khớp vị trí.' : keepLocked ? `Khớp vị trí. SUM đã chốt giữ nguyên (invent hiện tại: ${r.qty}).` : `Khớp vị trí: SL hệ thống = ${r.qty}`;
-    } else {
-      const n = (r.others || []).length;
-      $('lookupInfo').textContent = n > 1 ? `Mã này có ở ${n} vị trí. Chọn đúng vị trí bên dưới.` : `Có ở: ${r.locations}. Nhập đúng vị trí để tiếp tục.`;
-      if (!keepLocked && boss) $('qty_system').value = r.qty;
-    }
-    renderOthers(r.others || []); updateVariance();
-  } catch (e) { $('lookupInfo').textContent = 'Lỗi tra cứu: ' + (e.message || e); }
-}
-
-// ================= DASHBOARD (giám sát) =================
-function bars(items, max, cls) {
-  return items.map(x => `<div class="br"><span title="${esc(x[0])}">${esc(x[0])}</span><span class="t"><i class="${cls || ''}" style="width:${max ? Math.round(x[1] * 100 / max) : 0}%"></i></span><span>${esc(x[2] != null ? x[2] : x[1])}</span></div>`).join('') || '<div class="hint">Chưa có dữ liệu.</div>';
-}
-function exportCsv(rows) {
-  const h = ['Dự án','Mã','Tên','Vị trí','SUM chốt','Đã đếm','Chênh lệch','Trạng thái'];
-  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const csv = '\ufeff' + [h].concat(rows.map(r => [r.proj, r.code, r.desc, r.loc, r.sys, r.counted, r.variance, r.status])).map(r => r.map(q).join(',')).join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = 'chenh-lech-' + localToday() + '.csv'; a.click();
-}
-async function initDash() {
-  $('title').textContent = 'Tổng quan'; $('chip').style.display = 'none';
-  $('dashView').style.display = ''; $('dashBack').href = homeLink();
-  if (!isBoss()) await askLogin();
-  if (!isBoss()) { $('dash').innerHTML = '<div class="card hint">Chỉ tài khoản giám sát (SUPERVISOR) được xem trang này.</div>'; return; }
-  $('dash').innerHTML = '<div class="card hint">Đang tải...</div>';
-  try {
-    const d = await run('getDashboard'), g = d.groups;
-    const maxDay = Math.max(1, ...d.days.map(x => x.n)), maxUser = Math.max(1, ...d.users.map(x => x.n));
-    const pr = d.projects.map(p => [p.label, p.counted, p.counted + '/' + p.assigned]);
-    const top = d.diffs.slice().sort((a, b) => Math.abs(b.variance) - Math.abs(a.variance)).slice(0, 10);
-    const maxTop = Math.max(1, ...top.map(x => Math.abs(x.variance)));
-    $('dash').innerHTML = `
-      <div class="kpi"><div><b>${d.counted}/${d.assigned}</b><span>thẻ đã đếm / đã gán</span></div>
-        <div><b>${g.total ? Math.round(g.OK * 100 / Math.max(1, g.OK + g.POS + g.NEG + g.NOSYS)) : 0}%</b><span>nhóm khớp trên nhóm đã chốt</span></div>
-        <div><b style="color:var(--bad)">${d.sumNeg}</b><span>tổng thiếu</span></div>
-        <div><b style="color:#1e40af">+${d.sumPos}</b><span>tổng thừa</span></div>
-        <div><b>${d.needs2}</b><span>thẻ cần đếm lần 2</span></div>
-        <div><b>${d.warn}</b><span>thẻ cảnh báo invent đổi</span></div></div>
-      <div class="card"><b>Theo dự án</b>${bars(d.projects.map(p => [p.label, p.counted, p.counted + '/' + p.assigned]), Math.max(1, ...d.projects.map(p => p.assigned)), 'g')}</div>
-      <div class="card"><b>Theo dãy kệ</b>${bars(d.racks.map(r => [r.rack, r.counted, r.counted + '/' + r.assigned]), Math.max(1, ...d.racks.map(r => r.assigned)), 'g')}</div>
-      <div class="card"><b>10 nhóm lệch lớn nhất</b>${top.length ? top.map(x => `<div class="br"><span title="${esc(x.desc)}">${esc(x.code)}</span><span class="t"><i class="${x.variance < 0 ? 'r' : ''}" style="width:${Math.round(Math.abs(x.variance) * 100 / maxTop)}%"></i></span><span>${x.variance > 0 ? '+' : ''}${x.variance}</span></div><div class="hint" style="margin:-3px 0 4px 0">${esc(x.loc)} · ${esc(x.desc)}</div>`).join('') : '<div class="hint">Chưa có nhóm lệch.</div>'}
-        <button id="btnCsv" type="button" style="margin-top:8px;width:100%">Xuất CSV danh sách lệch (${d.diffs.length})</button></div>
-      <div class="card"><b>Số lần nhập theo ngày (14 ngày)</b>${bars(d.days.map(x => [x.d.slice(5), x.n]), maxDay)}</div>
-      <div class="card"><b>Theo người đếm (14 ngày)</b>${bars(d.users.map(x => [x.u, x.n]), maxUser)}</div>
-      <div class="hint">Cập nhật: ${esc(d.updated)}</div>`;
-    $('btnCsv').onclick = () => exportCsv(d.diffs);
-  } catch (e) { $('dash').innerHTML = ''; say(e.message || e, 'err'); }
-}
-
-// ================= KHỞI ĐỘNG =================
-async function initHome() {
-  $('title').textContent = 'Chọn dự án'; $('chip').style.display = 'none'; $('homeView').style.display = '';
-  $('projList').innerHTML = '<div class="card hint">Đang tải...</div>';
-  try { renderProjects(await run('getProjectList')); } catch (e) { $('projList').innerHTML = ''; say(e.message || e, 'err'); }
-}
-async function initList() {
-  $('chip').style.display = 'none'; $('listView').style.display = '';
-  $('listBack').href = homeLink();
-  $('title').textContent = PROJ_ID === 'ALL' ? 'Tất cả dự án' : 'Dự án ' + PROJ_ID;
-  $('listTable').innerHTML = '<tr><td class="hint">Đang tải...</td></tr>';
-  $('listTable').addEventListener('click', ev => { if (ev.target.closest('a')) return; const tr = ev.target.closest('tr[data-id]'); if (tr) location.href = tagLink(tr.dataset.id); });
-  $('chips').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (b) { flt = b.dataset.f; LS.set('flt', flt); renderList(); } });
-  $('sortBy').onchange = () => { sortBy = $('sortBy').value; LS.set('sort', sortBy); renderList(); };
-  $('quickL').checked = LS.get('quick', false); $('quickL').onchange = () => LS.set('quick', $('quickL').checked);
-  $('q').addEventListener('input', renderList);
-  try {
-    const [tags, projs] = await Promise.all([run('getTagList', PROJ_ID), run('getProjectList')]);
-    allTags = tags;
-    if (PROJ_ID !== 'ALL') {
-      const p = projs.find(x => x.code === PROJ_ID);
-      $('title').textContent = p ? p.label : 'Dự án ' + PROJ_ID;
-      if (p) { $('chip').style.display = ''; $('chip').textContent = p.code; $('chip').className = 'chip proj'; }
-    }
-    renderList();
-  } catch (e) { say(e.message || e, 'err'); $('listTable').innerHTML = ''; }
-}
-async function initTag() {
-  $('title').textContent = 'Thẻ ' + TAG_ID; $('backLink').href = homeLink(); $('tagView').style.display = '';
-  $('quick').checked = LS.get('quick', false); $('quick').onchange = () => LS.set('quick', $('quick').checked);
-  $('btnSave').onclick = save; $('btnLookup').onclick = lookup;
-  $('btnScanItem').onclick = () => scan('Quét mã vạch sản phẩm', t => { $('item_code').value = String(t).trim(); lookup(); });
-  $('item_code').addEventListener('change', lookup);
-  $('location').addEventListener('change', () => {
-    $('location').value = $('location').value.trim().toUpperCase();
-    $('locInfo').textContent = (cur && cur.location && normLoc($('location').value) !== normLoc(cur.location)) ? `Thẻ này đang ghi ở ${cur.location}. Lưu sẽ hỏi xác nhận chuyển vị trí.` : '';
-    if ($('item_code').value.trim()) lookup();
-  });
-  $('qty_counted').addEventListener('input', onQtyInput);
-  $('boxes').addEventListener('input', onBoxInput); $('loose').addEventListener('input', onBoxInput);
-  $('btnToday').onclick = () => { $('last_count_date').value = localToday(); };
-  $('btnRecount').onclick = () => { if (!confirm('Đếm lại: mở khóa thẻ, xóa số thực tế và số lần 2. Tiếp tục?')) return; const f = formFields(); f.qty_counted = ''; doSave(f, 'ĐẾM LẠI'); };
-  $('btnClear').onclick = () => { if (!confirm('Gỡ thẻ: Xóa toàn bộ dữ liệu SP hiện tại để dùng cho mã khác?')) return; doSave(Object.fromEntries(FIELDS.map(f => [f, ''])), 'GỠ THẺ'); };
-  $('c2Save').onclick = () => saveC2(false); $('c2Accept').onclick = () => saveC2(true);
-  $('photoIn').onchange = async e => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    if (!(await ensureLogin())) return;
-    try { say('Đang tải ảnh...', 'info'); const r = await run('uploadPhoto', { tagId: TAG_ID, data: await resizeImg(f) }); cur.photo_url = r.url; showPhoto(); say('Đã tải ảnh lên.', 'ok'); }
-    catch (er) { say(er.offline ? 'Cần có mạng để tải ảnh.' : (er.message || er), 'err'); }
-  };
-  try {
-    const r = await run('getTag', TAG_ID);
-    if (!r.exists) { say('Không có thẻ ' + TAG_ID, 'err'); $('tagView').style.display = 'none'; return; }
-    fill(r.tag, r.projectLabel); renderHistory(r.history); loadOthers();
-  } catch (e) { say(e.message || e, 'err'); }
-}
-function init() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  updateSyncChip(); applyRole(); sync();
-  if (IS_DASH) return initDash();
-  if (TAG_ID) return initTag();
-  if (PROJ_ID) return initList();
-  return initHome();
-}
-init();
-</script>
+<script type="module" src="./js/app.js"></script>
 </body>
 </html>

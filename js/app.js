@@ -1,0 +1,162 @@
+import { $, LS, FIELDS, cleanId, state, baseUrl, pq, tagLink, projLink, localToday, normLoc, getQ, setQ, say, beep } from './store.js';
+import { run, askLogin, applyRole, ensureLogin, sync, syncOne } from './api.js';
+import { syncSelect, stopScan, openScanTag, openSyncModal } from './ui.js';
+import { initHome } from './views/home.js';
+import { initList, renderList, listState } from './views/list.js';
+import { initTag, applyMode, save, doSave, saveC2, lookup, formFields, stepTag, onQtyInput, onBoxInput, showPhoto, resizeImg } from './views/tag.js';
+import { initDash, loadDash, dashState } from './views/dash.js';
+
+export function navigate(url) {
+  if (url === location.href) return;
+  history.pushState(null, '', url);
+  route();
+  window.scrollTo(0, 0);
+}
+
+export function route() {
+  const p = new URLSearchParams(location.search);
+  const np = cleanId(p.get('p'));
+  if (np) { state.sheetId = np; LS.set('sheetId', np); }
+  state.tagId = cleanId(p.get('t'));
+  state.projId = (p.get('j') || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  state.isDash = p.get('d') === '1';
+
+  ['homeView', 'listView', 'tagView', 'dashView'].forEach(id => { $(id).style.display = 'none'; });
+  $('stickyBar').style.display = 'none';
+  document.querySelector('.wrap').classList.remove('wide');
+  if (dashState.timer) { clearInterval(dashState.timer); dashState.timer = null; }
+  $('dashLink').href = baseUrl() + '?' + (state.sheetId ? pq() + '&' : '') + 'd=1';
+
+  if (state.isDash) return initDash();
+  if (state.tagId) return initTag();
+  if (state.projId) return initList();
+  return initHome();
+}
+
+state.navigate = navigate;
+state.route = route;
+
+function bindEventsOnce() {
+  document.addEventListener('click', ev => {
+    document.querySelectorAll('.csel.open').forEach(x => x.classList.remove('open'));
+    const a = ev.target.closest('a[href]');
+    if (!a || a.target === '_blank' || a.hasAttribute('download') || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+    try {
+      const u = new URL(a.href, location.href);
+      if (u.origin === location.origin && u.pathname === location.pathname) { ev.preventDefault(); navigate(u.href); }
+    } catch (e) {}
+  });
+
+  $('btnScan').onclick = openScanTag;
+  $('scanClose').onclick = stopScan;
+  $('btnLogin').onclick = async () => {
+    if (await askLogin()) { applyRole(applyMode); beep(true); say('Đăng nhập thành công.', 'ok'); route(); }
+  };
+  $('btnLogout').onclick = () => {
+    state.session = null; LS.set('session', null); applyRole(applyMode); say('Đã đăng xuất.', 'ok'); route();
+  };
+  $('btnBossRe').onclick = () => { state.presetFlt = 're'; navigate(projLink('ALL')); };
+  $('btnBossDiff').onclick = () => { state.presetFlt = 'diff'; navigate(projLink('ALL')); };
+
+  $('listTable').addEventListener('click', ev => {
+    const grp = ev.target.closest('[data-grp]');
+    if (grp) {
+      const k = grp.dataset.grp;
+      if (listState.collapsed.has(k)) listState.collapsed.delete(k);
+      else listState.collapsed.add(k);
+      renderList(true);
+      return;
+    }
+    if (ev.target.closest('a')) return;
+    const row = ev.target.closest('[data-id]');
+    if (row) navigate(tagLink(row.dataset.id));
+  });
+  $('chips').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-f]');
+    if (b) { listState.flt = b.dataset.f; LS.set('flt', listState.flt); renderList(); }
+  });
+  $('sortBy').onchange = () => {
+    listState.sortBy = $('sortBy').value; LS.set('sort', listState.sortBy); syncSelect('sortBy'); renderList();
+  };
+  $('quickL').onchange = () => LS.set('quick', $('quickL').checked);
+  $('q').addEventListener('input', () => renderList());
+  $('btnMoreList').onclick = () => { listState.limit += 100; renderList(true); };
+
+  $('quick').onchange = () => LS.set('quick', $('quick').checked);
+  $('btnCalcToggle').onclick = () => {
+    const box = $('calcBox'), open = box.style.display === 'none';
+    box.style.display = open ? '' : 'none';
+    $('btnCalcToggle').textContent = open ? '🧮 Ẩn tính thùng / lẻ ▴' : '🧮 Tính theo thùng / lẻ ▾';
+  };
+  $('btnStickySave').onclick = () => save(false);
+  $('btnStickyNext').onclick = () => save(true);
+  $('btnPrevTag').onclick = () => stepTag(-1);
+  $('btnNextTag').onclick = () => stepTag(1);
+  $('btnLookup').onclick = lookup;
+  $('btnScanItem').onclick = () => import('./ui.js').then(m => m.scan('Quét mã vạch sản phẩm', t => { beep(true); $('item_code').value = String(t).trim(); lookup(); }));
+  $('item_code').addEventListener('change', lookup);
+  $('location').addEventListener('change', () => {
+    $('location').value = $('location').value.trim().toUpperCase();
+    $('locInfo').textContent = (state.cur && state.cur.location && normLoc($('location').value) !== normLoc(state.cur.location))
+      ? `Thẻ này đang ghi ở ${state.cur.location}. Lưu sẽ hỏi xác nhận chuyển vị trí.` : '';
+    if ($('item_code').value.trim()) lookup();
+  });
+  $('qty_counted').addEventListener('input', onQtyInput);
+  $('boxes').addEventListener('input', onBoxInput);
+  $('loose').addEventListener('input', onBoxInput);
+  $('btnToday').onclick = () => { $('last_count_date').value = localToday(); };
+  $('btnRecount').onclick = () => {
+    if (!confirm('Đếm lại: mở khóa thẻ, xóa số thực tế và số lần 2. Tiếp tục?')) return;
+    const f = formFields(); f.qty_counted = ''; doSave(f, 'ĐẾM LẠI');
+  };
+  $('btnClear').onclick = () => {
+    if (!confirm('Gỡ thẻ: Xóa toàn bộ dữ liệu SP hiện tại để dùng cho mã khác?')) return;
+    doSave(Object.fromEntries(FIELDS.map(f => [f, ''])), 'GỠ THẺ');
+  };
+  $('c2Save').onclick = () => saveC2(false);
+  $('c2Accept').onclick = () => saveC2(true);
+  $('photoIn').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (!(await ensureLogin())) return;
+    try {
+      say('Đang tải ảnh...', 'info');
+      const r = await run('uploadPhoto', { tagId: state.tagId, data: await resizeImg(f) });
+      state.cur.photo_url = r.url; showPhoto(); beep(true); say('Đã tải ảnh lên.', 'ok');
+    } catch (er) {
+      say(er.offline ? 'Cần có mạng để tải ảnh.' : (er.message || er), 'err');
+    }
+  };
+
+  $('pmClose').onclick = () => { $('photoModal').style.display = 'none'; $('pmImg').src = ''; };
+  $('photoModal').onclick = ev => { if (ev.target === $('photoModal')) { $('photoModal').style.display = 'none'; $('pmImg').src = ''; } };
+
+  $('dmClose').onclick = () => { $('dashModal').style.display = 'none'; };
+  $('dashModal').onclick = ev => { if (ev.target === $('dashModal')) $('dashModal').style.display = 'none'; };
+  $('dashProj').onchange = () => { dashState.proj = $('dashProj').value; loadDash(false); };
+  $('btnDashRefresh').onclick = () => loadDash(false);
+
+  $('sync').onclick = openSyncModal;
+  $('syncClose').onclick = () => { $('syncModal').style.display = 'none'; };
+  $('syncModal').onclick = ev => { if (ev.target === $('syncModal')) $('syncModal').style.display = 'none'; };
+  $('syncNowBtn').onclick = () => sync(true, openSyncModal);
+  $('syncBody').onclick = ev => {
+    const del = ev.target.closest('[data-delq]');
+    if (del) { const q = getQ(); q.splice(Number(del.dataset.delq), 1); setQ(q); openSyncModal(); return; }
+    const ret = ev.target.closest('[data-retryq]');
+    if (ret) syncOne(Number(ret.dataset.retryq), openSyncModal);
+  };
+
+  window.addEventListener('online', () => sync(false, openSyncModal));
+  window.addEventListener('popstate', route);
+}
+
+function init() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  bindEventsOnce();
+  setQ(getQ());
+  applyRole(applyMode);
+  sync(false, openSyncModal);
+  route();
+}
+
+init();

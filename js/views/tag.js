@@ -1,0 +1,291 @@
+import { $, LS, FIELDS, esc, state, isBoss, normLoc, hasNum, assigned, isCounted, isLocked, tagLink, projLink, homeLink, getQ, setQ, say, beep } from '../store.js';
+import { run, ensureLogin, askLogin } from '../api.js';
+import { openScanTag, openLightbox } from '../ui.js';
+
+export function evalQty(s) {
+  s = String(s || '').trim().toLowerCase().replace(/,/g, '').replace(/[x×]/g, '*');
+  if (!s) return '';
+  if (!/^[0-9+\-*/(). ]+$/.test(s)) return null;
+  try { const v = Function('"use strict";return (' + s + ')')(); return Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null; } catch (e) { return null; }
+}
+
+export function onQtyInput() {
+  const raw = $('qty_counted').value.trim(), v = evalQty(raw);
+  $('calcInfo').textContent = (v !== '' && v !== null && /[+\-*/()xX×]/.test(raw))
+    ? '= ' + v : (v === null ? 'Biểu thức không hợp lệ.' : 'Nhập thùng + lẻ: tự tính theo quy cách (vd 25pcs/1).');
+  updateVariance();
+}
+
+export function onBoxInput() {
+  const per = parseInt((($('packing').value || '').match(/(\d+)/) || [])[1], 10);
+  if (!per) { $('calcInfo').textContent = 'Chưa có quy cách (vd 25pcs/1) nên không tự tính được.'; return; }
+  const b = Number($('boxes').value) || 0, l = Number($('loose').value) || 0;
+  $('qty_counted').value = b * per + l;
+  $('calcInfo').textContent = `${b} × ${per} + ${l} = ${b * per + l}`;
+  updateVariance();
+}
+
+export function updateVariance() {
+  const el = $('varianceInfo');
+  el.textContent = ''; el.style.color = '';
+  if (!isBoss()) return;
+  const sysVal = $('qty_system').value.trim(), cnt = evalQty($('qty_counted').value);
+  if (sysVal === '' || cnt === '' || cnt === null || !hasNum(sysVal)) return;
+  const diff = cnt - Number(sysVal.replace(/,/g, ''));
+  el.textContent = diff === 0 ? 'Đối chiếu thẻ này: Khớp (Chênh lệch: 0)' : `Đối chiếu thẻ này: Chênh lệch ${diff > 0 ? '+' : ''}${diff}`;
+  el.style.color = diff === 0 ? 'var(--ok)' : 'var(--bad)';
+}
+
+function renderBanners(tag) {
+  const b = [];
+  if (isCounted(tag) && tag.loc_counted && normLoc(tag.loc_counted) !== normLoc(tag.location))
+    b.push(`<div class="banner">⚠ Thẻ được đếm tại ${esc(tag.loc_counted)} nhưng vị trí hiện ghi là ${esc(tag.location)}.</div>`);
+  if (tag.flag && isCounted(tag) && isBoss())
+    b.push(`<div class="banner">⚠ ${esc(tag.flag)}: SUM đã chốt = ${esc(tag.qty_system)}, invent hiện tại = ${esc(tag.qty_invent)}. Chấp nhận số đã chốt hoặc bấm "Đếm lại".</div>`);
+  if (isLocked(tag)) b.push(`<div class="banner lock">🔒 SUM đã chốt lúc ${esc(tag.sum_locked_at)}. Invent đổi sau đó sẽ không ghi đè.</div>`);
+  if (tag.needs2) b.push('<div class="banner">Số đếm lệch vượt ngưỡng cho phép: cần một người khác đếm lần 2.</div>');
+  $('banners').innerHTML = b.join('');
+}
+
+export function applyMode() {
+  const cur = state.cur;
+  if (!cur) return;
+  const boss = isBoss(), re2 = !boss && !!cur.needs2, has2 = cur.qty_count2 !== '' && cur.qty_count2 != null;
+  $('main').disabled = re2;
+  $('stickyBar').style.display = (state.tagId && !re2) ? 'flex' : 'none';
+  const order = JSON.parse(sessionStorage.getItem('order') || '[]');
+  const idx = order.findIndex(x => x[0] === state.tagId);
+  $('btnStickyNext').style.display = (idx >= 0 && idx < order.length - 1) ? '' : 'none';
+  $('btnPrevTag').style.display = (idx > 0) ? '' : 'none';
+  $('btnNextTag').style.display = (idx >= 0 && idx < order.length - 1) ? '' : 'none';
+  $('btnRecount').style.display = (boss && isCounted(cur)) ? '' : 'none';
+  $('btnClear').style.display = boss ? '' : 'none';
+  $('sysBox').style.display = boss ? '' : 'none';
+  const showIn = re2 || (boss && isCounted(cur) && !has2);
+  $('c2Card').style.display = (showIn || (boss && has2)) ? '' : 'none';
+  $('c2In').style.display = showIn ? '' : 'none';
+  $('c2Accept').style.display = (boss && has2) ? '' : 'none';
+  $('c2Info').textContent = boss
+    ? `Lần 1: ${cur.qty_counted === '' ? '-' : cur.qty_counted} · Lần 2: ${has2 ? cur.qty_count2 + ' (' + (cur.count2_by || '?') + ')' : 'chưa có'} · Hệ thống: ${cur.qty_system === '' ? '-' : cur.qty_system}`
+    : 'Đếm độc lập, không xem số lần 1. Người đếm lần 1 không được tự đếm lần 2.';
+  updateVariance();
+}
+
+export function showPhoto() {
+  const cur = state.cur;
+  if (cur && cur.photo_url) {
+    $('photoLink').innerHTML = `<button type="button" id="btnViewPhoto" style="padding:5px 10px;font-size:12px;font-weight:600;color:var(--brand)">🖼 Xem ảnh đã chụp</button>`;
+    $('btnViewPhoto').onclick = () => openLightbox(cur.photo_url);
+  } else {
+    $('photoLink').textContent = 'Chưa có ảnh.';
+  }
+}
+
+export function fill(tag, projectLabel) {
+  state.cur = tag;
+  if (projectLabel) tag.projectLabel = projectLabel;
+  const pl = tag.projectLabel || tag.project || '';
+  $('title').textContent = 'Thẻ ' + state.tagId;
+  FIELDS.forEach(f => { $(f).value = tag[f] == null ? '' : tag[f]; });
+  $('boxes').value = ''; $('loose').value = '';
+  const as = assigned(tag);
+  $('chip').style.display = '';
+  $('chip').textContent = pl ? pl + ' · ' + (as ? 'Đã gán' : 'Trống') : (as ? 'Đã gán' : 'Thẻ trống');
+  $('chip').className = 'chip ' + (as ? 'ok' : 'empty');
+  $('meta').textContent = tag.updated_at ? `🕒 Đếm/sửa gần nhất: ${tag.updated_by} · ${tag.updated_at}` : '🕒 Chưa có ai đếm/sửa thẻ này';
+  const ex = [];
+  if (tag.last_count_date) ex.push(tag.last_count_date);
+  if (tag.note) ex.push('có ghi chú');
+  if (tag.photo_url) ex.push('có ảnh');
+  if ($('extraHint')) $('extraHint').textContent = ex.join(' · ');
+  $('lookupInfo').textContent = ''; $('locInfo').textContent = '';
+  const parts = [];
+  if (isCounted(tag) && tag.loc_counted) parts.push(`Đếm tại: ${tag.loc_counted}`);
+  if (isBoss() && isLocked(tag) && tag.qty_invent !== '' && tag.qty_invent != null) parts.push(`SUM invent hiện tại: ${tag.qty_invent}`);
+  $('sumInfo').textContent = parts.join(' | ');
+  $('backLink').href = projLink(tag.project || 'ALL');
+  $('backLink').textContent = '← Danh sách thẻ' + (pl ? ' ' + pl : '');
+  renderBanners(tag); showPhoto(); applyMode();
+}
+
+export function renderHistory(h) {
+  if ($('histTitle')) $('histTitle').textContent = `🕒 Lịch sử gần đây (${(h && h.length) || 0})`;
+  $('hist').innerHTML = (h && h.length)
+    ? h.map(r => `<div>${esc(r[0])} - <b>${esc(r[2])}</b> (${esc(r[3])})<br>${esc(r[4])}: ${esc(r[5])} → ${esc(r[6])}</div>`).join('')
+    : 'Chưa có lịch sử.';
+}
+
+export function renderOthers(list) {
+  const card = $('othersCard');
+  if (!list || !list.length) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  if ($('othersTitle')) $('othersTitle').textContent = `📍 Các vị trí khác của mã này (${list.length})`;
+  const boss = isBoss(), curLoc = normLoc($('location').value);
+  const num = v => (v === '' || v == null || Number.isNaN(Number(v))) ? 0 : Number(v);
+  const totInv = list.reduce((s, x) => s + num(x.qty), 0), totTags = list.reduce((s, x) => s + (x.tags || 0), 0);
+  const totCnt = list.reduce((s, x) => s + num(x.counted), 0), totN = list.reduce((s, x) => s + (x.nCounted || 0), 0);
+  const inInvent = list.filter(x => !x.noInvent);
+  $('othersSummary').textContent = `Mã này có trong invent ở ${inInvent.length} vị trí: ` + (inInvent.map(x => x.loc).join(', ') || '(không có)') +
+    (list.length > inInvent.length ? `. Có thẻ ở ${list.length - inInvent.length} vị trí không còn trong invent.` : '.');
+  $('othersTable').innerHTML = '<tr><th>Vị trí</th><th class="num">Invent</th><th class="num">Thẻ</th><th class="num">Đã đếm</th></tr>' +
+    list.map(x => {
+      const isCur = curLoc && normLoc(x.loc) === curLoc;
+      const c = x.nCounted ? `${esc(x.counted)} (${x.nCounted}/${x.tags} thẻ)` : '-';
+      return `<tr class="pick ${isCur ? 'cur' : ''}" data-loc="${esc(x.loc)}"><td>${esc(x.loc)}${isCur ? ' ◄' : ''}${x.noInvent ? '<br><span class="hint">không có trong invent</span>' : ''}</td>
+        <td class="num">${boss && x.qty !== '' ? esc(x.qty) : '-'}</td><td class="num">${x.tags}</td><td class="num">${c}</td></tr>`;
+    }).join('') +
+    `<tr><td><b>Tổng (${list.length} vị trí)</b></td><td class="num"><b>${boss ? totInv : '-'}</b></td><td class="num"><b>${totTags}</b></td><td class="num"><b>${totN ? totCnt + ' (' + totN + '/' + totTags + ' thẻ)' : '-'}</b></td></tr>`;
+  $('othersTable').querySelectorAll('tr.pick').forEach(tr => {
+    tr.onclick = () => {
+      const loc = tr.dataset.loc;
+      const picked = list.find(x => x.loc === loc);
+      const locEl = $('location');
+      locEl.value = loc;
+      locEl.classList.remove('flash-ok'); void locEl.offsetWidth; locEl.classList.add('flash-ok');
+      const cur = state.cur;
+      $('locInfo').textContent = (cur && cur.location && normLoc(loc) !== normLoc(cur.location))
+        ? `Thẻ này đang ghi ở ${cur.location}. Bấm Lưu để xác nhận chuyển sang ${loc}.` : '';
+      const keepLocked = isLocked(cur) && cur && normLoc(cur.location) === normLoc(loc) && String(cur.item_code || '').trim() === $('item_code').value.trim();
+      if (picked && isBoss() && !keepLocked && picked.qty !== '') $('qty_system').value = picked.qty;
+      updateVariance();
+      renderOthers(list);
+      beep(true);
+      say(`Đã chọn vị trí ${loc} — bấm Lưu để cập nhật.`, 'ok');
+      locEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+  });
+}
+
+export async function loadOthers() {
+  const code = $('item_code').value.trim();
+  if (!code) return renderOthers([]);
+  try { renderOthers(await run('codeLocations', code, $('location').value.trim(), state.cur ? state.cur.project : '')); }
+  catch (e) { renderOthers([]); }
+}
+
+export async function lookup() {
+  const code = $('item_code').value.trim();
+  if (!code) return;
+  $('lookupInfo').textContent = 'Đang tra...';
+  try {
+    const cur = state.cur;
+    const r = await run('lookupItem', code, $('location').value.trim(), cur ? cur.project : '');
+    if (!r.found) {
+      $('lookupInfo').textContent = 'Không thấy mã trong dữ liệu dự án ' + ((cur && cur.projectLabel) || '') + '.';
+      return renderOthers(r.others || []);
+    }
+    if (!$('item_name').value || (r.name && $('item_name').value !== r.name && confirm('Thay tên SP bằng: ' + r.name + '?'))) $('item_name').value = r.name;
+    const keepLocked = isLocked(cur) && cur && normLoc(cur.location) === normLoc($('location').value) && String(cur.item_code || '').trim() === code;
+    const boss = isBoss();
+    if (r.exact) {
+      if (!keepLocked && boss) $('qty_system').value = r.qty;
+      $('lookupInfo').textContent = !boss ? 'Khớp vị trí.' : keepLocked ? `Khớp vị trí. SUM đã chốt giữ nguyên (invent hiện tại: ${r.qty}).` : `Khớp vị trí: SL hệ thống = ${r.qty}`;
+    } else {
+      const n = (r.others || []).length;
+      $('lookupInfo').textContent = n > 1 ? `Mã này có ở ${n} vị trí. Chọn đúng vị trí bên dưới.` : `Có ở: ${r.locations}. Nhập đúng vị trí để tiếp tục.`;
+      if (!keepLocked && boss) $('qty_system').value = r.qty;
+    }
+    renderOthers(r.others || []); updateVariance();
+  } catch (e) { $('lookupInfo').textContent = 'Lỗi tra cứu: ' + (e.message || e); }
+}
+
+export function formFields() { return Object.fromEntries(FIELDS.map(k => [k, $(k).value.trim()])); }
+
+function goNext() {
+  const order = JSON.parse(sessionStorage.getItem('order') || '[]');
+  const i = order.findIndex(x => x[0] === state.tagId);
+  if (i >= 0) {
+    order[i][1] = 1;
+    sessionStorage.setItem('order', JSON.stringify(order));
+    for (let k = i + 1; k < order.length; k++) if (!order[k][1] && order[k][2]) { state.navigate(tagLink(order[k][0])); return; }
+    say('Đã hết thẻ cần đếm trong danh sách.', 'ok');
+    setTimeout(() => { state.navigate(projLink((state.cur && state.cur.project) || 'ALL')); }, 700);
+    return;
+  }
+  openScanTag();
+}
+
+export function stepTag(dir) {
+  const order = JSON.parse(sessionStorage.getItem('order') || '[]');
+  const i = order.findIndex(x => x[0] === state.tagId);
+  if (i >= 0 && order[i + dir]) state.navigate(tagLink(order[i + dir][0]));
+}
+
+export async function doSave(fields, action, forceNext) {
+  const cur = state.cur;
+  if (!cur) return say('Chưa tải được dữ liệu thẻ.', 'err');
+  if (!(await ensureLogin())) return say('Cần đăng nhập PIN để lưu.', 'err');
+  const btns = ['btnSave', 'btnClear', 'btnRecount', 'btnStickySave', 'btnStickyNext'];
+  btns.forEach(id => { if ($(id)) $(id).disabled = true; });
+  let retry = false;
+  const p = { tagId: state.tagId, version: cur.version, fields, action };
+  try {
+    const r = await run('saveTag', p);
+    if (r.conflict) { beep(false); fill(r.tag); renderHistory(r.history); say('Dữ liệu vừa bị người khác đổi. Đã tải lại bản mới.', 'err'); }
+    else if (!r.ok) { beep(false); say(r.error || 'Lỗi không rõ', 'err'); }
+    else {
+      beep(true); fill(r.tag); renderHistory(r.history); say(r.nochange ? 'Không thay đổi.' : 'Đã lưu.', 'ok');
+      if ((forceNext || ($('quick').checked && fields.qty_counted !== '')) && action !== 'GỠ THẺ') { setTimeout(goNext, 350); return; }
+    }
+    loadOthers();
+  } catch (e) {
+    if (e.needLogin) retry = true;
+    else if (e.offline && ['SỬA', 'CHUYỂN VỊ TRÍ'].includes(action)) {
+      const q = getQ(); q.push({ p: { tagId: state.tagId, version: null, fields, action }, at: Date.now() }); setQ(q);
+      Object.assign(cur, fields); cur.hidden1 = false; beep(true);
+      say('Mất mạng: đã lưu tạm trên máy, sẽ đồng bộ khi có mạng.', 'ok');
+      if ((forceNext || ($('quick').checked && fields.qty_counted !== ''))) setTimeout(goNext, 450);
+    } else { beep(false); say('Lỗi: ' + (e.message || e), 'err'); }
+  } finally { btns.forEach(id => { if ($(id)) $(id).disabled = false; }); }
+  if (retry) { say('Phiên hết hạn, nhập lại PIN.', 'err'); if (await askLogin()) doSave(fields, action, forceNext); }
+}
+
+export function save(forceNext) {
+  const cur = state.cur, fields = formFields(), v = evalQty(fields.qty_counted);
+  if (v === null) { beep(false); return say('Số lượng thực tế không hợp lệ.', 'err'); }
+  fields.qty_counted = v === '' ? '' : String(v);
+  if (cur && cur.item_code && cur.location && fields.location && normLoc(fields.location) !== normLoc(cur.location)) {
+    if (!confirm(`Pallet này trước ở ${cur.location}, bạn đang ở ${fields.location}. Xác nhận chuyển?`)) return;
+    return doSave(fields, 'CHUYỂN VỊ TRÍ', forceNext);
+  }
+  doSave(fields, 'SỬA', forceNext);
+}
+
+export async function saveC2(accept) {
+  if (!(await ensureLogin())) return;
+  const v = accept ? null : evalQty($('c2q').value);
+  if (!accept && (v === '' || v === null)) return say('Nhập số đếm lần 2 hợp lệ.', 'err');
+  try {
+    const r = await run('saveCount2', { tagId: state.tagId, value: v, accept });
+    fill(r.tag, state.cur && state.cur.projectLabel); renderHistory(r.history); $('c2q').value = '';
+    beep(true); say(accept ? 'Đã chấp nhận số đếm lần 2.' : 'Đã lưu số đếm lần 2.', 'ok');
+  } catch (e) { beep(false); say(e.message || e, 'err'); }
+}
+
+export function resizeImg(file) {
+  return new Promise((ok, no) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/jpeg', 0.7).split(',')[1]);
+    };
+    img.onerror = () => no(new Error('Không đọc được ảnh.')); img.src = URL.createObjectURL(file);
+  });
+}
+
+export async function initTag() {
+  state.cur = null;
+  $('title').textContent = 'Thẻ ' + state.tagId;
+  $('backLink').href = homeLink();
+  $('tagView').style.display = '';
+  $('quick').checked = LS.get('quick', false);
+  $('banners').innerHTML = '';
+  $('hist').innerHTML = '<div class="skel" style="height:48px"></div>';
+  try {
+    const r = await run('getTag', state.tagId);
+    if (!r.exists) { say('Không có thẻ ' + state.tagId, 'err'); $('tagView').style.display = 'none'; $('stickyBar').style.display = 'none'; return; }
+    fill(r.tag, r.projectLabel); renderHistory(r.history); loadOthers();
+  } catch (e) { say(e.message || e, 'err'); }
+}
