@@ -1,4 +1,4 @@
-import { $, LS, FIELDS, state, baseUrl, pq, tagLink, projLink, localToday, normLoc, clearUserCache, getQ, setQ, say, beep, parseQrParams } from './store.js';
+import { $, LS, CONFIG, FIELDS, state, baseUrl, pq, tagLink, projLink, localToday, normLoc, clearUserCache, getQ, setQ, say, beep, parseQrParams } from './store.js';
 import { run, askLogin, applyRole, ensureLogin, sync, syncOne, pingServer } from './api.js';
 import { syncSelect, stopScan, openScanTag, openSyncModal } from './ui.js';
 import { initHome } from './views/home.js';
@@ -179,9 +179,29 @@ function bindEventsOnce() {
   window.addEventListener('popstate', route);
 }
 
+let idleTimer = null;
+function resetIdleTimer() {
+  if (idleTimer) clearTimeout(idleTimer);
+  const mins = Number(CONFIG.IDLE_TIMEOUT_MIN) || 30;
+  idleTimer = setTimeout(() => {
+    if (!state.session) return;
+    clearUserCache();
+    state.session = null;
+    state.cur = null;
+    state.allTags = [];
+    LS.set('session', null);
+    applyRole(applyMode);
+    setQ(getQ());
+    say(`Tự động đăng xuất sau ${mins} phút không thao tác.`, 'info');
+    route();
+  }, mins * 60000);
+}
+
 function init() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   bindEventsOnce();
+  ['click', 'keydown', 'touchstart', 'pointerdown'].forEach(ev => window.addEventListener(ev, resetIdleTimer, { passive: true }));
+  resetIdleTimer();
   setQ(getQ());
   applyRole(applyMode);
   sync(false, openSyncModal);
