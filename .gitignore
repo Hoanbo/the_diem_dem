@@ -4,6 +4,9 @@ BE.txt
 Code.gs
 appsscript.json
 
+# Cấu hình FE chứa URL/ID thật (chỉ commit js/config.example.js)
+js/config.js
+
 # Backend Node.js nội bộ (không đẩy lên Git / Netlify)
 server/
 

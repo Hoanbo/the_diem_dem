@@ -26,6 +26,12 @@ export function route() {
   if (dashState.timer) { clearInterval(dashState.timer); dashState.timer = null; }
   $('dashLink').href = baseUrl() + '?' + (state.sheetId ? pq() + '&' : '') + 'd=1';
 
+  if (!state.sheetId) {
+    $('homeView').style.display = '';
+    $('projList').innerHTML = '<div class="card hint">Thiếu mã file dữ liệu (tham số <b>?p=...</b>). Vui lòng quét mã QR trên thẻ hoặc mở đường dẫn do Quản trị cung cấp.</div>';
+    return;
+  }
+
   if (state.isDash) return initDash();
   if (state.tagId) return initTag();
   if (state.projId) return initList();

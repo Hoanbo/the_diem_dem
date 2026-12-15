@@ -1,23 +1,22 @@
 import { APP_VERSION, ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams } from './core.js';
+import { CONFIG } from './config.js';
 
-export { APP_VERSION, ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams };
+export { APP_VERSION, ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams, CONFIG };
 
-export const MAX_OFFLINE_QUEUE = 50;
+export const MAX_OFFLINE_QUEUE = CONFIG.MAX_OFFLINE_QUEUE || 50;
 
 export const LS = {
   get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 };
 
-export const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzTn3S7asPh6T8NuNEy5YwnwcPj-6NLxLdstrwc4TeM1Eois9dm-CTckEJThZ2qM6hP/exec";
 export const API_URL = (() => {
   const p = new URLSearchParams(location.search).get('api');
   if (p) return p;
   if (location.port === '3001' || LS.get('useNodeApi', false)) return location.origin + '/exec';
-  return DEFAULT_API_URL;
+  return CONFIG.API_URL || '';
 })();
 export const IS_NODE_API = !API_URL.includes('script.google.com');
-export const DEFAULT_SHEET_ID = "1bSWcEmlgTi0MV56LL_UEeBNK-gqzEjPsynYmvkZc-4Q";
 export const FIELDS = ['location', 'item_code', 'item_name', 'packing', 'qty_system', 'qty_counted', 'last_count_date', 'note'];
 
 export const $ = id => document.getElementById(id);
@@ -27,7 +26,7 @@ export const state = {
   sheetId: (() => {
     const parsed = parseQrParams(location.search);
     if (parsed.sheetId) { LS.set('sheetId', parsed.sheetId); return parsed.sheetId; }
-    return cleanId(LS.get('sheetId', '')) || cleanId(DEFAULT_SHEET_ID);
+    return cleanId(LS.get('sheetId', '')) || cleanId(CONFIG.DEFAULT_SHEET_ID || '');
   })(),
   tagId: '',
   projId: '',
