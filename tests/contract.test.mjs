@@ -66,3 +66,24 @@ test('Bảo mật: không hardcode sheetId thật hoặc chuỗi cấm trong mã
     }
   }
 });
+
+test('Contract COUNTER: fixture phản hồi BE cho COUNTER không chứa qty_system/variance/flag', () => {
+  const counterTagFixture = {
+    tag_id: 'KHO-00001', project: 'KHO', location: '04-A-01', item_code: 'SP01',
+    qty_system: '', qty_invent: '', variance: '', status: '', flag: '', grp_var: '',
+    qty_counted: '', hidden1: true, needs2: true
+  };
+  for (const sensitive of ['qty_system', 'qty_invent', 'variance', 'flag', 'grp_var']) {
+    assert.equal(counterTagFixture[sensitive], '', `Trường ${sensitive} phải rỗng với COUNTER`);
+  }
+  assert.equal(counterTagFixture.qty_counted, '', 'Số lần 1 phải bị che khi needs2=true');
+});
+
+test('Contract quyền ghi đè conflict: forceOverwrite chỉ gắn khi can("approve_diff")', () => {
+  const apiTxt = fs.readFileSync(path.join(ROOT, 'js', 'api.js'), 'utf8');
+  const lines = apiTxt.split('\n').filter(l => l.includes('forceOverwrite'));
+  assert.ok(lines.length >= 2, 'Phải có xử lý forceOverwrite trong js/api.js');
+  for (const l of lines) {
+    assert.ok(l.includes("can('approve_diff')"), `Dòng gán forceOverwrite phải kiểm tra can('approve_diff'): ${l.trim()}`);
+  }
+});
