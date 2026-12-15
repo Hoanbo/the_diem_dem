@@ -73,7 +73,40 @@ export const CONFIG = {
 - Chụp bổ sung 5 ảnh mới trong `docs/IMAGES_TODO.md` sau khi triển khai BE `2.0.0`.
 - Cập nhật `js/config.js` trên Netlify (hoặc biến môi trường build) với `API_URL` chính thức.
 
-### Chờ BE (chưa thay đổi hợp đồng API trong lượt này)
-- Triển khai `backend/Code.gs` (`2.0.0`) lên Google Apps Script (**Triển khai → Phiên bản mới**) và chạy `ALLOWED_SHEETS` + `Migrate dữ liệu an toàn` để kích hoạt đầy đủ: đăng nhập **Tên + PIN**, token ký **HMAC-SHA256**, `historyForRole_` lọc theo vai trò, `getPhoto` riêng tư và `getDashboardDiffs`.
-- Sau khi toàn bộ môi trường BE đã trả mảng `permissions` lúc đăng nhập, có thể xóa nhánh fallback `hasPermission` (đã đánh dấu `TODO` tại `js/store.js`).
+### Chờ BE (chưa sửa BE trong lượt này)
+- **Nâng `APP_VERSION` ở `backend/Code.gs` lên `'2.1.0'`** (hiện đang là `'2.0.0'`) để khớp với `FE_VERSION = '2.1.0'` và không hiện thông báo `"Tải lại để cập nhật"`.
+- **Mở rộng `ping` ở `backend/Code.gs`** trả thêm `period` và `periodStatus` (hiện `ping` chỉ trả `{ ok, app, version }`) để FE hiển thị mã kỳ/trạng thái ngay cả trước khi đăng nhập.
+- Triển khai `backend/Code.gs` lên Google Apps Script (**Triển khai → Phiên bản mới**) và chạy `ALLOWED_SHEETS` + `Migrate dữ liệu an toàn` để kích hoạt đầy đủ: đăng nhập **Tên + PIN**, token ký **HMAC-SHA256**, `historyForRole_`, `getPhoto` riêng tư và `getDashboardDiffs`.
+- Sau khi toàn bộ môi trường BE đã trả mảng `permissions` lúc đăng nhập, xóa nhánh fallback `hasPermission` (đã đánh dấu `TODO` tại `js/store.js:53`).
+
+---
+
+## 4. Cập nhật đợt hoàn thiện 2.1.0 (Mục 1–11) — Bằng chứng & Kết quả
+
+| Mục | Trạng thái | Bằng chứng (`file:dòng` & commit) | Lệnh kiểm tra & Kết quả |
+|---|---|---|---|
+| **1. Phiên bản 2.1.0 & lệch version** | **Đã sửa (FE) / Chờ BE** | `fe1e376`: `js/config.example.js:7`, `sw.js:1`, `js/api.js:24-45`, `js/app.js:186` (xóa hardcode `APP_VERSION` khỏi `js/core.js` và `index.html:182`). | `node --test tests/*.test.mjs` PASS; khi `beVersion !== '2.1.0'` hiện `"Tải lại để cập nhật"`. |
+| **2. `gen-config.mjs`, `sw.js` chịu lỗi & quét git** | **Đã sửa** | `9bafc55`: `tools/gen-config.mjs`, `sw.js:20-27` (`Promise.allSettled`), `netlify.toml:2` (`command = "node tools/gen-config.mjs"`), `README.md:52-55`. | `node tools/gen-config.mjs` OK; quét git tìm thấy `sheetId` ở `a086dcf, 15878ae, c1a2486, 1ab51de, 08b33d5`, URL Apps Script ở `94b5a8b, 15878ae, c1a2486, 08b33d5` (xem mục 5 bên dưới để chạy `git filter-repo`). |
+| **3. Offline queue gắn `userName` + `sheetId`** | **Đã sửa** | `119908e`: `js/core.js:255-272` (`partitionOfflineQueue`), `js/views/tag.js:265-272`, `js/store.js:83-101`, `js/api.js:140-217`, `js/ui.js:122-145`. | Unit test `partitionOfflineQueue` PASS; không gửi thẻ người khác bằng token hiện tại. |
+| **4. Auto-logout 30 phút & chọn nơi lưu token** | **Đã sửa** | `0acf7fa`: `js/app.js:173-194` (`resetIdleTimer`, đọc `CONFIG.IDLE_TIMEOUT_MIN = 30`, gọi `clearUserCache()`, giữ hàng đợi offline). **Lý do giữ `localStorage` thay `sessionStorage`:** trên mobile PWA iOS/Android, chuyển sang Camera hoặc khóa màn hình làm xả tab và mất `sessionStorage` liên tục trong ca kiểm kê. | Đã kiểm chứng logic & không lỗi console. |
+| **5. Dashboard cảnh báo & kiểm tra base64 ảnh** | **Đã sửa** | `d271e63`: `js/views/dash.js:249-253` (hiển thị `pendingApproval`, `dupTagIds`), `js/app.js:150-154` (kiểm tra `b64.length <= 2650000` trước khi gửi). | Không lỗi console. |
+| **6. Giao diện sau bỏ Tailwind CDN** | **Đã kiểm tra** | Quét regex toàn bộ `index.html` và `js/`: **`TAILWIND_CLASS_HITS: 0`** (100% dùng class trong `index.css`). Kiểm thử Playwright mobile `390×844` & desktop `1280×900` — **0 sai khác, 0 lỗi console**. | `TAILWIND_CLASS_HITS: 0`; Playwright `0 errors`. |
+| **7. Nâng SheetJS `0.20.3`** | **Đã sửa** | `3e741f4`: `js/vendor/xlsx.full.min.js` tải từ `cdn.sheetjs.com`, ghi nguồn & SHA-256 trong `js/vendor/VENDOR_VERSIONS.md`. | Playwright xác nhận `window.XLSX.version === '0.20.3'`. |
+| **8. `netlify.toml` CSP chặt & test CSP** | **Đã sửa** | `9157c4b`: `netlify.toml:1-19` (`script-src 'self'`, `Permissions-Policy: camera=(self)`, `/sw.js` `no-cache`, `style-src 'self' 'unsafe-inline'` do DOM động gán `style="..."`). | Test server Python gửi CSP thật + Playwright (390px & 1280px): `xlsxVer: 0.20.3`, `qrFn: function`, `swCount: 1`, **`CSP_TEST_ERRORS: 0`**. |
+| **9. Dọn cấu trúc `CLEANUP_PLAN.md`** | **Đã xong** | `1ab51de`: `BE.txt` → `_archive/`, 4 file `*_v3*.docx` → `docs/_archive/`, 3 file `01_/02_/03_*.docx` → `docs/`, hợp nhất `CHANGELOG.md`, track `backend/appsscript.json`, cập nhật `.gitignore` & `README.md`. | `git status` sạch, 0 file bị xóa vĩnh viễn. |
+| **10–11. Contract test & Kiểm tra cuối** | **Đã sửa** | `72de860`: `tests/contract.test.mjs:62-80` (fixture `COUNTER` không chứa `qty_system`/`variance`/`flag`; `forceOverwrite` chỉ gắn khi `can('approve_diff')`). | `node --test tests/core.test.mjs tests/contract.test.mjs`: **16/16 PASS** (`287ms`). |
+
+---
+
+## 5. Lệnh làm sạch lịch sử Git (bạn tự chạy khi sẵn sàng)
+
+Các commit cũ trong lịch sử git còn chứa `sheetId` thật và URL Apps Script (chưa bị xóa tự động theo yêu cầu). Để xóa khỏi lịch sử git trước khi công khai repo:
+
+```bash
+# Cài đặt: pip install git-filter-repo
+# Tạo file replacements.txt chứa từng dòng dạng: <CHUỖI_NHẠY_CẢM>==><CHUỖI_THAY_THẾ>
+git filter-repo --replace-text replacements.txt --force
+# Sau đó push lại các nhánh đã làm sạch và xoay vòng URL triển khai Apps Script mới nếu cần.
+```
+
 
