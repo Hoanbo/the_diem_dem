@@ -53,6 +53,7 @@ export const can = perm => {
 };
 export const isBoss = () => can('view_system');
 export const isAdmin = () => can('manage_users');
+export const isPeriodLocked = () => !!(state.session && String(state.session.periodStatus || '').trim().toLowerCase() === 'đã khóa');
 export const baseUrl = () => location.origin + location.pathname;
 export const pq = () => (state.sheetId ? 'p=' + encodeURIComponent(state.sheetId) : '');
 export const tagLink = (id, proj) => buildQrLink(baseUrl(), state.sheetId, proj || '', id);

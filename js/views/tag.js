@@ -1,4 +1,4 @@
-import { $, LS, FIELDS, MAX_OFFLINE_QUEUE, esc, state, isBoss, can, normLoc, hasNum, assigned, isCounted, isLocked, tagLink, projLink, homeLink, getQ, setQ, say, beep } from '../store.js';
+import { $, LS, FIELDS, MAX_OFFLINE_QUEUE, CONFIG, esc, state, isBoss, can, isPeriodLocked, normLoc, hasNum, assigned, isCounted, isLocked, tagLink, projLink, homeLink, getQ, setQ, say, beep } from '../store.js';
 import { evalQtyExpression, calcVariance } from '../core.js';
 import { run, ensureLogin, askLogin } from '../api.js';
 import { openScanTag, openLightbox } from '../ui.js';
@@ -41,6 +41,9 @@ export function updateVariance() {
 
 function renderBanners(tag) {
   const b = [];
+  if (isPeriodLocked()) {
+    b.push(`<div class="banner" style="background:#fef2f2;border-color:#fca5a5;color:#991b1b">🔒 Kỳ kiểm kê ${esc(state.session.period || '')} đã khóa — chỉ xem, không thể lưu hay tải ảnh.</div>`);
+  }
   if (isCounted(tag) && tag.loc_counted && normLoc(tag.loc_counted) !== normLoc(tag.location))
     b.push(`<div class="banner">⚠ Thẻ được đếm tại ${esc(tag.loc_counted)} nhưng vị trí hiện ghi là ${esc(tag.location)}.</div>`);
   if (tag.flag && isCounted(tag) && isBoss())
@@ -53,28 +56,33 @@ function renderBanners(tag) {
 export function applyMode() {
   const cur = state.cur;
   if (!cur) return;
-  const boss = isBoss(), re2 = !boss && !!cur.needs2, has2 = cur.qty_count2 !== '' && cur.qty_count2 != null;
-  $('main').disabled = re2;
-  $('stickyBar').style.display = (state.tagId && !re2) ? 'flex' : 'none';
+  const boss = isBoss(), periodLocked = isPeriodLocked();
+  const re2 = !boss && !!cur.needs2, has2 = cur.qty_count2 !== '' && cur.qty_count2 != null;
+  const isOwn = state.session && String(cur.count1_by || cur.updated_by || '').trim() === state.session.name;
+  const lockedBy2 = !can('approve_count2') && (!!cur.needs2 || cur.count2_state === 'Chờ Giám sát duyệt' || has2 || !!cur.approval_status);
+  $('main').disabled = periodLocked || re2 || lockedBy2;
+  $('stickyBar').style.display = (state.tagId && !periodLocked && !re2 && !lockedBy2) ? 'flex' : 'none';
+  if ($('photoIn')) $('photoIn').disabled = periodLocked;
+  if ($('c2Save')) $('c2Save').disabled = periodLocked;
+  if ($('c2Accept')) $('c2Accept').disabled = periodLocked;
   const order = JSON.parse(sessionStorage.getItem('order') || '[]');
   const idx = order.findIndex(x => x[0] === state.tagId);
   $('btnStickyNext').style.display = (idx >= 0 && idx < order.length - 1) ? '' : 'none';
   $('btnPrevTag').style.display = (idx > 0) ? '' : 'none';
   $('btnNextTag').style.display = (idx >= 0 && idx < order.length - 1) ? '' : 'none';
-  const isOwn = state.session && String(cur.count1_by || cur.updated_by || '').trim() === state.session.name;
-  const lockedBy2 = !can('approve_count2') && (!!cur.needs2 || cur.count2_state === 'Chờ Giám sát duyệt' || (cur.qty_count2 !== '' && cur.qty_count2 != null) || !!cur.approval_status);
-  if (lockedBy2) $('main').disabled = true;
-  const canRecount = !lockedBy2 && isCounted(cur) && (can('recount_any') || (can('recount_own') && isOwn));
+  const canRecount = !periodLocked && !lockedBy2 && isCounted(cur) && (can('recount_any') || (can('recount_own') && isOwn));
   $('btnRecount').style.display = canRecount ? '' : 'none';
-  $('btnClear').style.display = can('clear_tag') ? '' : 'none';
+  $('btnClear').style.display = (!periodLocked && can('clear_tag')) ? '' : 'none';
   $('sysBox').style.display = boss ? '' : 'none';
-  const showIn = re2 || (boss && isCounted(cur) && !has2);
+  const showIn = !periodLocked && (re2 || (boss && isCounted(cur) && !has2));
   $('c2Card').style.display = (showIn || (boss && has2)) ? '' : 'none';
   $('c2In').style.display = showIn ? '' : 'none';
-  $('c2Accept').style.display = (boss && has2) ? '' : 'none';
+  $('c2Accept').style.display = (!periodLocked && can('approve_count2') && has2) ? '' : 'none';
   $('c2Info').textContent = boss
-    ? `Lần 1: ${cur.qty_counted === '' ? '-' : cur.qty_counted} · Lần 2: ${has2 ? cur.qty_count2 + ' (' + (cur.count2_by || '?') + ')' : 'chưa có'} · Hệ thống: ${cur.qty_system === '' ? '-' : cur.qty_system}`
+    ? `Lần 1: ${cur.qty_counted === '' ? '-' : cur.qty_counted} · Lần 2: ${has2 ? cur.qty_count2 + ' (' + (cur.count2_by || '?') + ')' : 'chưa có'} · Hệ thống: ${cur.qty_system === '' ? '-' : cur.qty_system}${cur.count2_state ? ' · ' + cur.count2_state : ''}`
     : 'Đếm độc lập, không xem số lần 1. Người đếm lần 1 không được tự đếm lần 2.';
+  if ($('approveCard')) $('approveCard').style.display = (!periodLocked && can('approve_diff') && isCounted(cur)) ? '' : 'none';
+  if ($('btnReprint')) $('btnReprint').style.display = can('reprint_tag') ? '' : 'none';
   updateVariance();
 }
 
@@ -247,7 +255,9 @@ export async function doSave(fields, action, forceNext, reason) {
         beep(false);
         return say(`Hàng đợi offline đã đầy (${MAX_OFFLINE_QUEUE} thẻ). Vui lòng kết nối mạng và đồng bộ trước khi đếm tiếp.`, 'err');
       }
-      q.push({ p: { tagId: state.tagId, version: cur.version, fields, action, reason: reason || '' }, at: Date.now() });
+      const safeFields = Object.assign({}, fields);
+      delete safeFields.qty_system;
+      q.push({ p: { tagId: state.tagId, version: cur.version, fields: safeFields, action, reason: reason || '' }, at: Date.now() });
       if (!setQ(q)) { beep(false); return say('Bộ nhớ trình duyệt đã đầy, không thể lưu tạm thêm.', 'err'); }
       Object.assign(cur, fields); cur.hidden1 = false; beep(true);
       say('Mất mạng: đã lưu tạm trên máy, sẽ đồng bộ khi có mạng.', 'ok');
@@ -283,10 +293,11 @@ export function resizeImg(file) {
   return new Promise((ok, no) => {
     const img = new Image();
     img.onload = () => {
-      const s = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      const maxPx = CONFIG.MAX_IMAGE_PX || 1280;
+      const s = Math.min(1, maxPx / Math.max(img.width, img.height)), c = document.createElement('canvas');
       c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      ok(c.toDataURL('image/jpeg', 0.7).split(',')[1]);
+      ok(c.toDataURL('image/jpeg', CONFIG.IMAGE_QUALITY || 0.7).split(',')[1]);
     };
     img.onerror = () => no(new Error('Không đọc được ảnh.')); img.src = URL.createObjectURL(file);
   });
