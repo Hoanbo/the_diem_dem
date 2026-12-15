@@ -1,9 +1,10 @@
-const C = 'kiemdem-v16';
+const C = 'kiemdem-2.0.0';
 const ASSETS = [
   './',
   './index.html',
   './index.css',
   './manifest.json',
+  './js/core.js',
   './js/app.js',
   './js/store.js',
   './js/api.js',

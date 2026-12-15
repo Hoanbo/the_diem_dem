@@ -1,6 +1,6 @@
-import { API_URL, $, LS, state, isBoss, cacheKey, getQ, setQ, say, beep } from './store.js';
+import { API_URL, APP_VERSION, ROLE_LABELS, $, LS, state, isBoss, can, cacheKey, getQ, setQ, say, beep } from './store.js';
 
-const READ = ['getTag', 'getTagList', 'getProjectList', 'lookupItem', 'codeLocations'];
+const READ = ['getTag', 'getTagList', 'getProjectList', 'lookupItem', 'codeLocations', 'getLocations'];
 
 export function setOffline(v) {
   const el = $('off');
@@ -8,30 +8,75 @@ export function setOffline(v) {
 }
 
 export function applyRole(onApplyTagMode) {
-  $('who').textContent = state.session ? '👤 ' + state.session.name + (isBoss() ? ' (giám sát)' : '') : 'Chưa đăng nhập (chỉ xem)';
+  const roleLbl = state.session ? (ROLE_LABELS[state.session.role] || state.session.role) : '';
+  $('who').textContent = state.session ? `👤 ${state.session.name} (${roleLbl})` : 'Chưa đăng nhập';
   $('btnLogin').style.display = state.session ? 'none' : '';
   $('btnLogout').style.display = state.session ? '' : 'none';
-  if ($('bossHero')) $('bossHero').style.display = isBoss() ? '' : 'none';
+  if ($('bossHero')) $('bossHero').style.display = can('view_dashboard') ? '' : 'none';
   if ($('user')) $('user').value = state.session ? state.session.name : '';
+  const ft = $('appFooter');
+  if (ft) {
+    const per = state.session && state.session.period ? ` · Kỳ ${state.session.period} (${state.session.periodStatus || 'Mở'})` : '';
+    ft.textContent = `Hệ thống Thẻ Kiểm Đếm QR · ${APP_VERSION}${per}`;
+  }
   if (state.cur && onApplyTagMode) onApplyTagMode();
+}
+
+export function askChangePin(oldPinPrefill = '') {
+  return new Promise(res => {
+    const box = $('changePinBox');
+    if (!box) return res(false);
+    box.style.display = 'flex';
+    $('cpOld').value = oldPinPrefill || '';
+    $('cpNew').value = '';
+    $('cpNew2').value = '';
+    $('cpErr').textContent = '';
+    setTimeout(() => (oldPinPrefill ? $('cpNew') : $('cpOld')).focus(), 50);
+    $('cpOk').onclick = async () => {
+      const o = $('cpOld').value.trim(), n1 = $('cpNew').value.trim(), n2 = $('cpNew2').value.trim();
+      if (!/^\d{6,}$/.test(n1)) { $('cpErr').textContent = 'Mã PIN mới phải gồm ít nhất 6 chữ số.'; return; }
+      if (n1 !== n2) { $('cpErr').textContent = 'Nhập lại mã PIN mới chưa khớp.'; return; }
+      try {
+        const r = await run('changePin', o, n1);
+        if (state.session) { state.session.mustChangePin = false; LS.set('session', state.session); }
+        box.style.display = 'none';
+        say('Đổi mã PIN thành công.', 'ok');
+        res(true);
+      } catch (e) {
+        $('cpErr').textContent = e.message || String(e);
+      }
+    };
+  });
 }
 
 export function askLogin() {
   return new Promise(res => {
     const box = $('loginBox');
     box.style.display = 'flex';
+    const lastU = LS.get('lastUser', '');
+    if ($('loginName')) $('loginName').value = lastU;
     $('loginPin').value = '';
     $('loginErr').textContent = '';
-    setTimeout(() => $('loginPin').focus(), 50);
+    setTimeout(() => (lastU ? $('loginPin') : ($('loginName') || $('loginPin'))).focus(), 50);
     const done = v => { box.style.display = 'none'; res(v); };
     $('loginCancel').onclick = () => done(false);
     $('loginPin').onkeydown = e => { if (e.key === 'Enter') $('loginOk').click(); };
+    if ($('loginName')) $('loginName').onkeydown = e => { if (e.key === 'Enter') $('loginPin').focus(); };
     $('loginOk').onclick = async () => {
+      const nameVal = $('loginName') ? $('loginName').value.trim() : '';
+      const pinVal = $('loginPin').value.trim();
+      if (!nameVal || !pinVal) { $('loginErr').textContent = 'Vui lòng nhập đầy đủ Tên tài khoản và mã PIN.'; return; }
       try {
-        state.session = await run('login', $('loginPin').value.trim());
+        state.session = await run('login', nameVal, pinVal);
+        LS.set('lastUser', nameVal);
         LS.set('session', state.session);
         applyRole();
-        done(true);
+        box.style.display = 'none';
+        if (state.session.mustChangePin) {
+          const ok = await askChangePin(pinVal);
+          return res(ok);
+        }
+        res(true);
       } catch (e) {
         $('loginErr').textContent = e.message;
       }
@@ -68,6 +113,10 @@ export async function run(fn, ...args) {
     throw e;
   }
   setOffline(false);
+  if (data.mustChangePin) {
+    await askChangePin();
+    return run(fn, ...args);
+  }
   if (data.needLogin) {
     state.session = null;
     LS.set('session', null);
@@ -91,8 +140,12 @@ export async function syncOne(idx, onRefreshModal) {
   try {
     const r = await run('saveTag', item.p);
     if (r.conflict) {
-      item.err = 'Xung đột: thẻ vừa bị sửa trên server. Bấm "Ghi đè" hoặc "Xóa".';
-      item.p.version = null;
+      // Giữ đếm mù cho Nhân viên: không hiển thị số của người kia, chỉ Giám sát được ghi đè
+      item.conflict = true;
+      item.err = isBoss()
+        ? 'Xung đột: thẻ vừa được cập nhật trên hệ thống. Chọn "Ghi đè" hoặc "Xóa".'
+        : 'Xung đột: thẻ vừa được cập nhật. Vui lòng báo Giám sát xử lý hoặc chọn "Xóa".';
+      if (isBoss()) item.p.forceOverwrite = true;
       setQ(q);
       beep(false);
     } else if (!r.ok) {
@@ -128,8 +181,11 @@ export async function sync(manual, onRefreshModal) {
       try {
         const r = await run('saveTag', q[0].p);
         if (!r.ok) {
-          q[0].err = r.conflict ? 'Xung đột dữ liệu với server' : (r.error || 'Lỗi');
-          if (r.conflict) q[0].p.version = null;
+          q[0].conflict = !!r.conflict;
+          q[0].err = r.conflict
+            ? (isBoss() ? 'Xung đột dữ liệu — bấm Ghi đè hoặc Xóa' : 'Xung đột dữ liệu — cần Giám sát xử lý')
+            : (r.error || 'Lỗi');
+          if (r.conflict && isBoss()) q[0].p.forceOverwrite = true;
           setQ(q);
           say('Thẻ ' + q[0].p.tagId + ': ' + q[0].err, 'err');
           break;

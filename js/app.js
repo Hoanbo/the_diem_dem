@@ -1,4 +1,4 @@
-import { $, LS, FIELDS, cleanId, state, baseUrl, pq, tagLink, projLink, localToday, normLoc, getQ, setQ, say, beep } from './store.js';
+import { $, LS, FIELDS, state, baseUrl, pq, tagLink, projLink, localToday, normLoc, getQ, setQ, say, beep, parseQrParams } from './store.js';
 import { run, askLogin, applyRole, ensureLogin, sync, syncOne } from './api.js';
 import { syncSelect, stopScan, openScanTag, openSyncModal } from './ui.js';
 import { initHome } from './views/home.js';
@@ -14,12 +14,11 @@ export function navigate(url) {
 }
 
 export function route() {
-  const p = new URLSearchParams(location.search);
-  const np = cleanId(p.get('p'));
-  if (np) { state.sheetId = np; LS.set('sheetId', np); }
-  state.tagId = cleanId(p.get('t'));
-  state.projId = (p.get('j') || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-  state.isDash = p.get('d') === '1';
+  const parsed = parseQrParams(location.search);
+  if (parsed.sheetId) { state.sheetId = parsed.sheetId; LS.set('sheetId', parsed.sheetId); }
+  state.tagId = parsed.tagId;
+  state.projId = parsed.projId;
+  state.isDash = parsed.isDash;
 
   ['homeView', 'listView', 'tagView', 'dashView'].forEach(id => { $(id).style.display = 'none'; });
   $('stickyBar').style.display = 'none';
@@ -97,8 +96,15 @@ function bindEventsOnce() {
   $('item_code').addEventListener('change', lookup);
   $('location').addEventListener('change', () => {
     $('location').value = $('location').value.trim().toUpperCase();
-    $('locInfo').textContent = (state.cur && state.cur.location && normLoc($('location').value) !== normLoc(state.cur.location))
-      ? `Thẻ này đang ghi ở ${state.cur.location}. Lưu sẽ hỏi xác nhận chuyển vị trí.` : '';
+    const val = $('location').value, nVal = normLoc(val);
+    const msgs = [];
+    if (state.cur && state.cur.location && nVal !== normLoc(state.cur.location)) {
+      msgs.push(`Thẻ này đang ghi ở ${state.cur.location}. Lưu sẽ hỏi xác nhận chuyển vị trí.`);
+    }
+    if (val && state.locSuggestions && state.locSuggestions.length && !state.locSuggestions.some(l => normLoc(l) === nVal)) {
+      msgs.push(`Cảnh báo: vị trí "${val}" chưa có trong dữ liệu tồn kho.`);
+    }
+    $('locInfo').textContent = msgs.join(' ');
     if ($('item_code').value.trim()) lookup();
   });
   $('qty_counted').addEventListener('input', onQtyInput);
@@ -106,12 +112,16 @@ function bindEventsOnce() {
   $('loose').addEventListener('input', onBoxInput);
   $('btnToday').onclick = () => { $('last_count_date').value = localToday(); };
   $('btnRecount').onclick = () => {
-    if (!confirm('Đếm lại: mở khóa thẻ, xóa số thực tế và số lần 2. Tiếp tục?')) return;
-    const f = formFields(); f.qty_counted = ''; doSave(f, 'ĐẾM LẠI');
+    const reason = prompt('Đếm lại: mở khóa thẻ, xóa số thực tế và số lần 2.\nBắt buộc nhập lý do:');
+    if (reason === null) return;
+    if (!reason.trim()) return say('Vui lòng nhập lý do khi Đếm lại.', 'err');
+    const f = formFields(); f.qty_counted = ''; doSave(f, 'ĐẾM LẠI', false, reason.trim());
   };
   $('btnClear').onclick = () => {
-    if (!confirm('Gỡ thẻ: Xóa toàn bộ dữ liệu SP hiện tại để dùng cho mã khác?')) return;
-    doSave(Object.fromEntries(FIELDS.map(f => [f, ''])), 'GỠ THẺ');
+    const reason = prompt('Gỡ thẻ: Xóa toàn bộ dữ liệu sản phẩm hiện tại để dùng cho mã khác.\nBắt buộc nhập lý do:');
+    if (reason === null) return;
+    if (!reason.trim()) return say('Vui lòng nhập lý do khi Gỡ thẻ.', 'err');
+    doSave(Object.fromEntries(FIELDS.map(f => [f, ''])), 'GỠ THẺ', false, reason.trim());
   };
   $('c2Save').onclick = () => saveC2(false);
   $('c2Accept').onclick = () => saveC2(true);
@@ -132,8 +142,8 @@ function bindEventsOnce() {
 
   $('dmClose').onclick = () => { $('dashModal').style.display = 'none'; };
   $('dashModal').onclick = ev => { if (ev.target === $('dashModal')) $('dashModal').style.display = 'none'; };
-  $('dashProj').onchange = () => { dashState.proj = $('dashProj').value; loadDash(false); };
-  $('btnDashRefresh').onclick = () => loadDash(false);
+  $('dashProj').onchange = () => { dashState.proj = $('dashProj').value; loadDash(false, false); };
+  $('btnDashRefresh').onclick = () => loadDash(false, true);
 
   $('sync').onclick = openSyncModal;
   $('syncClose').onclick = () => { $('syncModal').style.display = 'none'; };

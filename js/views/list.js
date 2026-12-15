@@ -1,5 +1,6 @@
-import { $, LS, esc, state, isBoss, normLoc, assigned, counted, tagLink, homeLink, getCached, skelRows, say } from '../store.js';
-import { run } from '../api.js';
+import { $, LS, esc, state, isBoss, normLoc, assigned, counted, tagLink, homeLink, getCached, say } from '../store.js';
+import { cardStatusLabel } from '../core.js';
+import { run, askLogin } from '../api.js';
 import { enhanceSelect, syncSelect } from '../ui.js';
 
 export const FILTERS = [
@@ -36,13 +37,15 @@ const groupOf = t => {
 };
 
 function badge(t) {
-  if (t.needs2) return '<span class="vb re">Đếm lần 2</span>';
-  if (!counted(t)) return '';
+  const lbl = cardStatusLabel(t, isBoss());
+  if (!lbl) return '';
+  if (t.needs2) return `<span class="vb re">${esc(lbl)}</span>`;
+  if (Number(t.grp_tags || 1) >= 2) return `<span class="vb ok">${esc(lbl)}</span>`;
   if (isBoss() && t.variance !== '' && t.variance != null) {
     const v = Number(t.variance);
     return v === 0 ? '<span class="vb ok">Khớp</span>' : `<span class="vb ${v > 0 ? 'pos' : 'neg'}">${v > 0 ? '+' : ''}${v}</span>`;
   }
-  return '<span class="vb ok">✓</span>';
+  return `<span class="vb ok">${esc(lbl)}</span>`;
 }
 
 export function renderList(keepLimit) {
@@ -97,10 +100,11 @@ export function renderList(keepLimit) {
     const ct = t.hidden1 ? '✓' : (t.qty_counted !== '' && t.qty_counted != null ? t.qty_counted : '-');
     const locPill = t.location ? `<span class="trow-loc">${esc(t.location)}</span>` : '';
     const projTag = showProj ? `<span class="hint" style="margin:0">· ${esc(t.projectLabel)}</span>` : '';
+    const outTag = t.out_of_invent ? ' <span class="vb re" title="Hàng ngoài invent">Ngoài invent</span>' : '';
     const desc = [t.item_code, t.item_name].filter(Boolean).join(' · ') || '(Chưa gán sản phẩm)';
     html += `<div class="trow" data-id="${esc(t.tag_id)}">
       <div class="trow-1">
-        <div class="trow-id"><span class="dot ${assigned(t) ? 'ok' : 'empty'}"></span><a href="${tagLink(t.tag_id)}">${esc(t.tag_id)}</a>${locPill}${warn}${projTag}</div>
+        <div class="trow-id"><span class="dot ${assigned(t) ? 'ok' : 'empty'}"></span><a href="${tagLink(t.tag_id, t.project)}">${esc(t.tag_id)}</a>${locPill}${warn}${outTag}${projTag}</div>
         <div class="trow-qty"><span>${esc(ct)}</span>${badge(t)}</div>
       </div>
       <div class="trow-2"><span class="trow-desc">${esc(desc)}</span>${hs}</div>
@@ -166,6 +170,11 @@ export async function initList() {
     }
     renderList(true);
   } catch (e) {
+    if (e.needLogin) {
+      $('listTable').innerHTML = '<div class="hint" style="padding:12px 4px">Vui lòng đăng nhập mã PIN để xem danh sách thẻ.</div>';
+      if (await askLogin()) return state.route();
+      return;
+    }
     if (!cTags) { say(e.message || e, 'err'); $('listTable').innerHTML = ''; }
   }
 }

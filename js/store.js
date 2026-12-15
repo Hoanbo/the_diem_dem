@@ -1,6 +1,12 @@
+import { APP_VERSION, ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams } from './core.js';
+
+export { APP_VERSION, ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams };
+
+export const MAX_OFFLINE_QUEUE = 50;
+
 export const LS = {
   get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } },
-  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 };
 
 export const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzTn3S7asPh6T8NuNEy5YwnwcPj-6NLxLdstrwc4TeM1Eois9dm-CTckEJThZ2qM6hP/exec";
@@ -19,8 +25,8 @@ export const cleanId = v => String(v || '').replace(/[^A-Za-z0-9_-]/g, '');
 
 export const state = {
   sheetId: (() => {
-    const p = new URLSearchParams(location.search), u = cleanId(p.get('p'));
-    if (u) { LS.set('sheetId', u); return u; }
+    const parsed = parseQrParams(location.search);
+    if (parsed.sheetId) { LS.set('sheetId', parsed.sheetId); return parsed.sheetId; }
     return cleanId(LS.get('sheetId', '')) || cleanId(DEFAULT_SHEET_ID);
   })(),
   tagId: '',
@@ -28,6 +34,7 @@ export const state = {
   isDash: false,
   cur: null,
   allTags: [],
+  locSuggestions: [],
   presetQ: '',
   presetFlt: '',
   session: LS.get('session', null),
@@ -40,11 +47,17 @@ export const state = {
   route: () => {}
 };
 
-export const isBoss = () => !!state.session && state.session.role === 'SUPERVISOR';
+export const can = perm => {
+  if (!state.session) return false;
+  if (Array.isArray(state.session.permissions)) return state.session.permissions.includes(perm);
+  return hasPermission(state.session.role, perm);
+};
+export const isBoss = () => can('view_system');
+export const isAdmin = () => can('manage_users');
 export const baseUrl = () => location.origin + location.pathname;
 export const pq = () => (state.sheetId ? 'p=' + encodeURIComponent(state.sheetId) : '');
-export const tagLink = id => baseUrl() + '?' + (state.sheetId ? pq() + '&' : '') + 't=' + encodeURIComponent(id);
-export const projLink = c => baseUrl() + '?' + (state.sheetId ? pq() + '&' : '') + 'j=' + encodeURIComponent(c);
+export const tagLink = (id, proj) => buildQrLink(baseUrl(), state.sheetId, proj || '', id);
+export const projLink = c => buildQrLink(baseUrl(), state.sheetId, c, '');
 export const homeLink = () => baseUrl() + (state.sheetId ? '?' + pq() : '');
 
 export const cacheKey = (fn, args) => `c:${state.sheetId}:${fn}:${JSON.stringify(args)}`;
@@ -52,14 +65,15 @@ export const getCached = (fn, ...args) => LS.get(cacheKey(fn, args), null);
 
 export const getQ = () => LS.get('queue', []);
 export const setQ = q => {
-  LS.set('queue', q);
+  const ok = LS.set('queue', q);
   const n = q.length, c = $('sync');
   if (c) { c.style.display = n ? '' : 'none'; c.textContent = n + ' thẻ chờ đồng bộ'; }
+  return ok;
 };
 
 export const esc = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
 export const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-export const normLoc = s => String(s || '').trim().toUpperCase().replace(/^R(?=\d)/, '');
+export const normLoc = normalizeLocation;
 export const hasNum = v => v !== '' && v != null && !Number.isNaN(Number(String(v).replace(/,/g, '')));
 export const assigned = t => !!(t.location || t.item_code);
 export const counted = t => hasNum(t.qty_counted) || !!t.hidden1;
@@ -68,25 +82,31 @@ export const isLocked = t => isCounted(t) && !!t.sum_locked_at;
 
 export function say(text, type) {
   const m = $('msg');
+  if (!m) return;
   m.textContent = text;
-  m.className = 'msg show ' + (type || 'info');
-  if (type === 'ok') setTimeout(() => { m.className = 'msg'; }, 3500);
+  m.className = 'msg ' + type;
+  m.style.display = 'block';
+  if (type === 'ok') setTimeout(() => { m.style.display = 'none'; }, 3500);
 }
 
+let audioCtx = null;
 export function beep(ok = true) {
   try {
-    if (navigator.vibrate) navigator.vibrate(ok ? 35 : [40, 40, 40]);
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(ok ? 35 : [40, 40, 40]);
+    }
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
-    const ctx = new Ctx(), osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = ok ? 920 : 320;
-    g.gain.setValueAtTime(0.08, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (ok ? 0.09 : 0.18));
-    osc.connect(g); g.connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + (ok ? 0.1 : 0.2));
+    if (!audioCtx) audioCtx = new Ctx();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine';
+    o.frequency.value = ok ? 880 : 320;
+    g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (ok ? 0.09 : 0.18));
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + (ok ? 0.09 : 0.18));
   } catch (e) {}
 }
 
-export const skelCards = n => Array.from({ length: n }, () => '<div class="card skel" style="height:106px"></div>').join('');
-export const skelRows = n => Array.from({ length: n }, () => '<tr><td colspan="4"><div class="skel" style="height:40px"></div></td></tr>').join('');
+export const skelCards = n => Array.from({ length: n }, () => '<div class="card"><div class="skel" style="height:22px;width:45%"></div><div class="skel" style="height:36px;margin-top:10px"></div></div>').join('');
+export const skelRows = n => Array.from({ length: n }, () => '<tr><td colspan="4"><div class="skel" style="height:28px;margin:4px 0"></div></td></tr>').join('');

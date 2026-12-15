@@ -1,0 +1,238 @@
+/**
+ * Hàm thuần nghiệp vụ dùng chung (FE & Unit Test).
+ * Mọi quy tắc chuẩn hóa vị trí, chênh lệch, nhóm, đếm lần 2, phân quyền và parse QR
+ * đều tập trung tại đây để đồng bộ với Apps Script (BE).
+ */
+
+export const APP_VERSION = '2.0.0';
+
+export const ROLES = {
+  COUNTER: 'COUNTER',
+  SUPERVISOR: 'SUPERVISOR',
+  ADMIN: 'ADMIN'
+};
+
+export const ROLE_LABELS = {
+  COUNTER: 'Nhân viên',
+  SUPERVISOR: 'Giám sát',
+  ADMIN: 'Quản trị'
+};
+
+/**
+ * Ma trận phân quyền duy nhất (đồng bộ với BE).
+ */
+export const PERMISSIONS = {
+  COUNTER: [
+    'view_tag',
+    'save_tag',
+    'upload_photo',
+    'recount_own',
+    'count2_other'
+  ],
+  SUPERVISOR: [
+    'view_tag',
+    'save_tag',
+    'upload_photo',
+    'recount_own',
+    'count2_other',
+    'view_system',
+    'view_dashboard',
+    'approve_count2',
+    'approve_diff',
+    'export_excel',
+    'clear_tag',
+    'recount_any',
+    'reprint_tag'
+  ],
+  ADMIN: [
+    'view_tag',
+    'save_tag',
+    'upload_photo',
+    'recount_own',
+    'count2_other',
+    'view_system',
+    'view_dashboard',
+    'approve_count2',
+    'approve_diff',
+    'export_excel',
+    'clear_tag',
+    'recount_any',
+    'reprint_tag',
+    'manage_users',
+    'lock_sum',
+    'reset_tag_numbers',
+    'manage_projects',
+    'create_tags',
+    'lock_period',
+    'new_period'
+  ]
+};
+
+export function hasPermission(role, perm) {
+  const r = String(role || '').toUpperCase();
+  const list = PERMISSIONS[r];
+  return Array.isArray(list) && list.includes(perm);
+}
+
+/**
+ * Chuẩn hóa mã vị trí:
+ * - Bỏ khoảng trắng đầu/cuối, viết hoa
+ * - Chuẩn hóa mọi loại dấu gạch (–, —, _, /) và khoảng trắng quanh gạch về dấu '-'
+ * - Bỏ tiền tố 'R' đứng trước chữ số (R04-A-01 -> 04-A-01)
+ */
+export function normalizeLocation(s) {
+  return String(s == null ? '' : s)
+    .trim()
+    .toUpperCase()
+    .replace(/[\u2013\u2014_\/]+/g, '-')
+    .replace(/\s*-\s*/g, '-')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .replace(/^R(?=\d)/, '');
+}
+
+export function toNumber(v) {
+  if (v === '' || v == null) return null;
+  const n = Number(String(v).replace(/,/g, '').trim());
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Quy ước duy nhất: Chênh lệch = Thực tế - SUM.
+ * Dương = Thừa, âm = Thiếu, 0 = Khớp.
+ */
+export function calcVariance(counted, sum) {
+  const c = toNumber(counted);
+  const s = toNumber(sum);
+  if (c === null || s === null) return null;
+  return Math.round((c - s) * 1000) / 1000;
+}
+
+/**
+ * Cần đếm lần 2 khi |lệch| > max(tolPct% * |SUM|, tolAbs).
+ * Mặc định: tolPct = 2, tolAbs = 1 đơn vị.
+ */
+export function needsCount2(counted, sum, tolPct = 2, tolAbs = 1) {
+  const d = calcVariance(counted, sum);
+  if (d === null) return false;
+  const s = Math.abs(toNumber(sum));
+  const threshold = Math.max((s * Number(tolPct || 0)) / 100, Number(tolAbs || 0));
+  return Math.abs(d) > threshold;
+}
+
+/**
+ * Đánh giá kết quả theo NHÓM (Dự án + Vị trí + Mã hàng).
+ * - Nếu nhóm có >= 2 thẻ: ở cấp thẻ chỉ báo "Đã đếm" / "Đang đếm dở",
+ *   không kết luận Khớp/Lệch riêng từng thẻ.
+ * - So sánh tổng đếm nhóm với SUM nhóm.
+ */
+export function evaluateGroup(tags, sum) {
+  const list = Array.isArray(tags) ? tags : [];
+  const totalTags = list.length;
+  let countedTags = 0;
+  let totalCounted = 0;
+  for (const t of list) {
+    const c = toNumber(t && t.qty_counted);
+    if (c !== null) {
+      countedTags++;
+      totalCounted += c;
+    }
+  }
+  const s = toNumber(sum);
+  if (totalTags === 0) return { totalTags: 0, countedTags: 0, totalCounted: 0, variance: null, status: 'Chưa có thẻ', isMultiTag: false };
+  if (countedTags === 0) return { totalTags, countedTags: 0, totalCounted: 0, variance: null, status: 'Chưa kiểm', isMultiTag: totalTags >= 2 };
+  if (countedTags < totalTags) return { totalTags, countedTags, totalCounted, variance: null, status: 'Đang đếm dở', isMultiTag: totalTags >= 2 };
+  if (s === null) return { totalTags, countedTags, totalCounted, variance: null, status: 'Ngoài invent', isMultiTag: totalTags >= 2 };
+  const variance = calcVariance(totalCounted, s);
+  const status = variance === 0 ? 'OK' : (variance > 0 ? 'Lệch dương' : 'Lệch âm');
+  return { totalTags, countedTags, totalCounted, variance, status, isMultiTag: totalTags >= 2 };
+}
+
+/**
+ * Đánh giá nhãn hiển thị cấp thẻ:
+ * Nếu nhóm có từ 2 thẻ trở lên -> không hiển thị Khớp/Lệch riêng từng thẻ.
+ */
+export function cardStatusLabel(tag, canViewSystem) {
+  if (!tag) return '';
+  if (tag.needs2) return 'Đếm lần 2';
+  const c = toNumber(tag.qty_counted);
+  const isCnt = c !== null || !!tag.hidden1;
+  if (!isCnt) return '';
+  const grpTags = Number(tag.grp_tags || 1);
+  const grpCounted = Number(tag.grp_counted || 0);
+  if (grpTags >= 2) {
+    return grpCounted >= grpTags ? 'Đã đếm (nhóm đủ)' : `Đã đếm (${grpCounted}/${grpTags} thẻ)`;
+  }
+  if (canViewSystem && tag.variance !== '' && tag.variance != null) {
+    const v = Number(tag.variance);
+    return v === 0 ? 'Khớp' : `${v > 0 ? '+' : ''}${v}`;
+  }
+  return 'Đã đếm';
+}
+
+/**
+ * Parse link QR chuẩn: ?p=<fileId>&j=<mã dự án>&t=<mã thẻ>
+ * Tương thích ngược:
+ * - Thiếu t -> mở danh sách dự án j
+ * - Thiếu j -> suy ra từ tiền tố mã thẻ (VD: POSM-00012 -> POSM)
+ * - Chấp nhận cả URL đầy đủ, query string, hoặc chỉ mã thẻ trần (POSM-00012)
+ */
+export function parseQrParams(input) {
+  const raw = String(input == null ? '' : input).trim();
+  if (!raw) return { sheetId: '', projId: '', tagId: '', isDash: false };
+
+  let search = '';
+  if (raw.includes('?')) {
+    search = raw.slice(raw.indexOf('?'));
+  } else if (/^[a-z0-9]+=/.test(raw)) {
+    search = '?' + raw;
+  } else {
+    const m = raw.toUpperCase().match(/^([A-Z0-9]+)-(\d+)$/);
+    if (m) return { sheetId: '', projId: m[1], tagId: m[0], isDash: false };
+    return { sheetId: '', projId: '', tagId: '', isDash: false };
+  }
+
+  const sp = new URLSearchParams(search);
+  const sheetId = String(sp.get('p') || '').replace(/[^A-Za-z0-9_-]/g, '');
+  const tagId = String(sp.get('t') || '').replace(/[^A-Za-z0-9_-]/g, '').toUpperCase();
+  let projId = String(sp.get('j') || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (!projId && tagId) {
+    const m = tagId.match(/^([A-Z0-9]+)-\d+$/);
+    if (m) projId = m[1];
+  }
+  const isDash = sp.get('d') === '1';
+  return { sheetId, projId, tagId, isDash };
+}
+
+/**
+ * Tạo link QR chuẩn duy nhất: ?p=<fileId>&j=<mã dự án>&t=<mã thẻ>
+ */
+export function buildQrLink(baseUrl, sheetId, projId, tagId) {
+  const base = String(baseUrl || '').split('?')[0];
+  const qs = [];
+  if (sheetId) qs.push('p=' + encodeURIComponent(sheetId));
+  let j = String(projId || '').toUpperCase();
+  if (!j && tagId) {
+    const m = String(tagId).toUpperCase().match(/^([A-Z0-9]+)-\d+$/);
+    if (m) j = m[1];
+  }
+  if (j) qs.push('j=' + encodeURIComponent(j));
+  if (tagId) qs.push('t=' + encodeURIComponent(String(tagId).toUpperCase()));
+  return qs.length ? `${base}?${qs.join('&')}` : base;
+}
+
+/**
+ * Đánh giá biểu thức số lượng đơn giản (VD: "25*4+10", "12x6+3").
+ */
+export function evalQtyExpression(s) {
+  const cleaned = String(s == null ? '' : s).trim().toLowerCase().replace(/,/g, '').replace(/[x×]/g, '*');
+  if (!cleaned) return '';
+  if (!/^[0-9+\-*/(). ]+$/.test(cleaned)) return null;
+  try {
+    const v = Function('"use strict";return (' + cleaned + ')')();
+    return Number.isFinite(v) && v >= 0 ? Math.round(v * 1000) / 1000 : null;
+  } catch (e) {
+    return null;
+  }
+}

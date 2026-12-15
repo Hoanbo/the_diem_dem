@@ -1,13 +1,9 @@
-import { $, LS, FIELDS, esc, state, isBoss, normLoc, hasNum, assigned, isCounted, isLocked, tagLink, projLink, homeLink, getQ, setQ, say, beep } from '../store.js';
+import { $, LS, FIELDS, MAX_OFFLINE_QUEUE, esc, state, isBoss, can, normLoc, hasNum, assigned, isCounted, isLocked, tagLink, projLink, homeLink, getQ, setQ, say, beep } from '../store.js';
+import { evalQtyExpression, calcVariance } from '../core.js';
 import { run, ensureLogin, askLogin } from '../api.js';
 import { openScanTag, openLightbox } from '../ui.js';
 
-export function evalQty(s) {
-  s = String(s || '').trim().toLowerCase().replace(/,/g, '').replace(/[x×]/g, '*');
-  if (!s) return '';
-  if (!/^[0-9+\-*/(). ]+$/.test(s)) return null;
-  try { const v = Function('"use strict";return (' + s + ')')(); return Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null; } catch (e) { return null; }
-}
+export const evalQty = evalQtyExpression;
 
 export function onQtyInput() {
   const raw = $('qty_counted').value.trim(), v = evalQty(raw);
@@ -29,9 +25,16 @@ export function updateVariance() {
   const el = $('varianceInfo');
   el.textContent = ''; el.style.color = '';
   if (!isBoss()) return;
+  const cur = state.cur;
+  if (cur && Number(cur.grp_tags || 1) >= 2) {
+    el.textContent = `Nhóm có ${cur.grp_tags} thẻ — chênh lệch được tính theo tổng nhóm (không tính riêng từng thẻ).`;
+    el.style.color = 'var(--muted)';
+    return;
+  }
   const sysVal = $('qty_system').value.trim(), cnt = evalQty($('qty_counted').value);
   if (sysVal === '' || cnt === '' || cnt === null || !hasNum(sysVal)) return;
-  const diff = cnt - Number(sysVal.replace(/,/g, ''));
+  const diff = calcVariance(cnt, sysVal);
+  if (diff === null) return;
   el.textContent = diff === 0 ? 'Đối chiếu thẻ này: Khớp (Chênh lệch: 0)' : `Đối chiếu thẻ này: Chênh lệch ${diff > 0 ? '+' : ''}${diff}`;
   el.style.color = diff === 0 ? 'var(--ok)' : 'var(--bad)';
 }
@@ -58,8 +61,12 @@ export function applyMode() {
   $('btnStickyNext').style.display = (idx >= 0 && idx < order.length - 1) ? '' : 'none';
   $('btnPrevTag').style.display = (idx > 0) ? '' : 'none';
   $('btnNextTag').style.display = (idx >= 0 && idx < order.length - 1) ? '' : 'none';
-  $('btnRecount').style.display = (boss && isCounted(cur)) ? '' : 'none';
-  $('btnClear').style.display = boss ? '' : 'none';
+  const isOwn = state.session && String(cur.count1_by || cur.updated_by || '').trim() === state.session.name;
+  const lockedBy2 = !can('approve_count2') && (!!cur.needs2 || cur.count2_state === 'Chờ Giám sát duyệt' || (cur.qty_count2 !== '' && cur.qty_count2 != null) || !!cur.approval_status);
+  if (lockedBy2) $('main').disabled = true;
+  const canRecount = !lockedBy2 && isCounted(cur) && (can('recount_any') || (can('recount_own') && isOwn));
+  $('btnRecount').style.display = canRecount ? '' : 'none';
+  $('btnClear').style.display = can('clear_tag') ? '' : 'none';
   $('sysBox').style.display = boss ? '' : 'none';
   const showIn = re2 || (boss && isCounted(cur) && !has2);
   $('c2Card').style.display = (showIn || (boss && has2)) ? '' : 'none';
@@ -75,7 +82,7 @@ export function showPhoto() {
   const cur = state.cur;
   if (cur && cur.photo_url) {
     $('photoLink').innerHTML = `<button type="button" id="btnViewPhoto" style="padding:5px 10px;font-size:12px;font-weight:600;color:var(--brand)">🖼 Xem ảnh đã chụp</button>`;
-    $('btnViewPhoto').onclick = () => openLightbox(cur.photo_url);
+    $('btnViewPhoto').onclick = () => openLightbox(cur.photo_url, state.tagId);
   } else {
     $('photoLink').textContent = 'Chưa có ảnh.';
   }
@@ -211,17 +218,21 @@ export function stepTag(dir) {
   if (i >= 0 && order[i + dir]) state.navigate(tagLink(order[i + dir][0]));
 }
 
-export async function doSave(fields, action, forceNext) {
+export async function doSave(fields, action, forceNext, reason) {
   const cur = state.cur;
   if (!cur) return say('Chưa tải được dữ liệu thẻ.', 'err');
   if (!(await ensureLogin())) return say('Cần đăng nhập PIN để lưu.', 'err');
   const btns = ['btnSave', 'btnClear', 'btnRecount', 'btnStickySave', 'btnStickyNext'];
   btns.forEach(id => { if ($(id)) $(id).disabled = true; });
   let retry = false;
-  const p = { tagId: state.tagId, version: cur.version, fields, action };
+  const p = { tagId: state.tagId, version: cur.version, fields, action, reason: reason || '' };
   try {
     const r = await run('saveTag', p);
-    if (r.conflict) { beep(false); fill(r.tag); renderHistory(r.history); say('Dữ liệu vừa bị người khác đổi. Đã tải lại bản mới.', 'err'); }
+    if (r.conflict) {
+      beep(false);
+      if (isBoss()) { fill(r.tag); renderHistory(r.history); }
+      say(isBoss() ? 'Dữ liệu vừa bị người khác đổi. Đã tải lại bản mới.' : 'Thẻ vừa có người khác cập nhật. Vui lòng báo Giám sát kiểm tra.', 'err');
+    }
     else if (!r.ok) { beep(false); say(r.error || 'Lỗi không rõ', 'err'); }
     else {
       beep(true); fill(r.tag); renderHistory(r.history); say(r.nochange ? 'Không thay đổi.' : 'Đã lưu.', 'ok');
@@ -231,13 +242,19 @@ export async function doSave(fields, action, forceNext) {
   } catch (e) {
     if (e.needLogin) retry = true;
     else if (e.offline && ['SỬA', 'CHUYỂN VỊ TRÍ'].includes(action)) {
-      const q = getQ(); q.push({ p: { tagId: state.tagId, version: null, fields, action }, at: Date.now() }); setQ(q);
+      const q = getQ();
+      if (q.length >= MAX_OFFLINE_QUEUE) {
+        beep(false);
+        return say(`Hàng đợi offline đã đầy (${MAX_OFFLINE_QUEUE} thẻ). Vui lòng kết nối mạng và đồng bộ trước khi đếm tiếp.`, 'err');
+      }
+      q.push({ p: { tagId: state.tagId, version: cur.version, fields, action, reason: reason || '' }, at: Date.now() });
+      if (!setQ(q)) { beep(false); return say('Bộ nhớ trình duyệt đã đầy, không thể lưu tạm thêm.', 'err'); }
       Object.assign(cur, fields); cur.hidden1 = false; beep(true);
       say('Mất mạng: đã lưu tạm trên máy, sẽ đồng bộ khi có mạng.', 'ok');
       if ((forceNext || ($('quick').checked && fields.qty_counted !== ''))) setTimeout(goNext, 450);
     } else { beep(false); say('Lỗi: ' + (e.message || e), 'err'); }
   } finally { btns.forEach(id => { if ($(id)) $(id).disabled = false; }); }
-  if (retry) { say('Phiên hết hạn, nhập lại PIN.', 'err'); if (await askLogin()) doSave(fields, action, forceNext); }
+  if (retry) { say('Phiên hết hạn, nhập lại PIN.', 'err'); if (await askLogin()) doSave(fields, action, forceNext, reason); }
 }
 
 export function save(forceNext) {
@@ -266,7 +283,7 @@ export function resizeImg(file) {
   return new Promise((ok, no) => {
     const img = new Image();
     img.onload = () => {
-      const s = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      const s = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
       c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       ok(c.toDataURL('image/jpeg', 0.7).split(',')[1]);
@@ -287,5 +304,17 @@ export async function initTag() {
     const r = await run('getTag', state.tagId);
     if (!r.exists) { say('Không có thẻ ' + state.tagId, 'err'); $('tagView').style.display = 'none'; $('stickyBar').style.display = 'none'; return; }
     fill(r.tag, r.projectLabel); renderHistory(r.history); loadOthers();
-  } catch (e) { say(e.message || e, 'err'); }
+    run('getLocations', r.tag.project).then(locs => {
+      state.locSuggestions = locs || [];
+      const dl = $('locList');
+      if (dl) dl.innerHTML = state.locSuggestions.map(l => `<option value="${esc(l)}">`).join('');
+    }).catch(() => {});
+  } catch (e) {
+    if (e.needLogin) {
+      if (await askLogin()) return initTag();
+      $('tagView').style.display = 'none';
+      return;
+    }
+    say(e.message || e, 'err');
+  }
 }

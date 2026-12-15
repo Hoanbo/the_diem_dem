@@ -243,9 +243,24 @@ export function renderDash() {
         <button id="btnCsv" type="button" style="margin-top:10px;width:100%">📥 Xuất Excel danh sách lệch (${df.count})</button>
       </div>
     </div>
-    <div class="hint" style="margin-top:10px;text-align:right">Cập nhật: ${esc(d.updated)} · Tự làm mới mỗi 60 giây</div>`;
+    <div class="hint" style="margin-top:10px;text-align:right">
+      Kỳ ${esc(d.periodCode || '-')} (${esc(d.periodStatus || 'Mở')}) · Thời gian thực: ${esc(d.updated)}${d.fromCache ? ' (từ cache 45s)' : ''} · Tự làm mới mỗi 60 giây
+      ${d.outInvent ? ` · <span style="color:var(--warn)">Ngoài invent: ${d.outInvent} thẻ</span>` : ''}
+      ${d.unknownManualEdits ? ` · <span style="color:var(--bad)">Sửa tay chưa rõ email: ${d.unknownManualEdits}</span>` : ''}
+    </div>`;
 
-  $('btnCsv').onclick = () => exportExcel(df.list);
+  $('btnCsv').onclick = async () => {
+    let list = df.list;
+    if (d.diffsTruncated) {
+      try {
+        say('Đang tải đầy đủ danh sách lệch để xuất Excel...', 'info');
+        const full = await run('getDashboardDiffs', dashState.proj);
+        list = dashState.diffType === 'NEG' ? full.filter(x => x.variance < 0)
+          : dashState.diffType === 'POS' ? full.filter(x => x.variance > 0) : full;
+      } catch (e) { return say(e.message || 'Lỗi tải danh sách lệch.', 'err'); }
+    }
+    exportExcel(list);
+  };
   $('kpiNeg').onclick = () => { dashState.diffType = 'NEG'; renderDash(); $('diffCard').scrollIntoView({ behavior: 'smooth' }); };
   $('kpiPos').onclick = () => { dashState.diffType = 'POS'; renderDash(); $('diffCard').scrollIntoView({ behavior: 'smooth' }); };
   $('kpiN2').onclick = () => openDashModal(`Thẻ cần đếm lần 2 (${d.needs2})`, d.needs2List, `Có ${d.needs2} thẻ cần đếm lần 2. Cập nhật backend getDashboard() để xem danh sách trực tiếp tại đây, hoặc vào <a href="${projLink('ALL')}">Tất cả dự án</a> → lọc "Đếm lần 2".`);
@@ -273,12 +288,12 @@ export function renderDash() {
   });
 }
 
-export async function loadDash(silent) {
+export async function loadDash(silent, forceRefresh = false) {
   const btn = $('btnDashRefresh'), lbl = btn ? btn.querySelector('span') : null;
   if (btn) { btn.classList.add('loading'); btn.disabled = true; if (lbl) lbl.textContent = 'Đang tải...'; }
   if (!silent && !dashState.data) $('dash').innerHTML = `<div class="kpi-grid">${skelCards(6)}</div>`;
   try {
-    dashState.data = await run('getDashboard', dashState.proj);
+    dashState.data = await run('getDashboard', dashState.proj, !!forceRefresh);
     const sel = $('dashProj');
     if (dashState.data.projects && dashState.data.projects.length > 1) {
       const curV = dashState.proj;
@@ -289,7 +304,7 @@ export async function loadDash(silent) {
   } catch (e) {
     if (!silent) { $('dash').innerHTML = ''; say(e.message || e, 'err'); }
   } finally {
-    if (btn) { btn.classList.remove('loading'); btn.disabled = false; if (lbl) lbl.textContent = 'Làm mới'; }
+    if (btn) { btn.classList.remove('loading'); btn.disabled = false; if (lbl) lbl.textContent = 'Làm mới ngay'; }
   }
 }
 
