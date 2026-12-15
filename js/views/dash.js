@@ -1,4 +1,5 @@
-import { $, esc, state, isBoss, localToday, projLink, tagLink, homeLink, skelCards, say, IS_NODE_API, API_URL } from '../store.js';
+import { $, esc, state, isBoss, can, localToday, projLink, tagLink, homeLink, skelCards, say, IS_NODE_API, API_URL } from '../store.js';
+import { safeCsvCell, sanitizeXlsxWorksheet } from '../core.js';
 import { run, askLogin } from '../api.js';
 import { enhanceSelect, syncSelect } from '../ui.js';
 
@@ -33,14 +34,14 @@ async function exportExcel(rows) {
   ]));
   try {
     const XLSX = await loadXlsx();
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const ws = sanitizeXlsxWorksheet(XLSX.utils.aoa_to_sheet(aoa));
     ws['!cols'] = [{ wch: 10 }, { wch: 14 }, { wch: 38 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 15 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'ChenhLech');
     XLSX.writeFile(wb, fname + '.xlsx');
   } catch (e) {
-    // Fallback CSV nếu đang mất mạng hoàn toàn chưa cache XLSX
-    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    // Fallback CSV nếu đang mất mạng hoàn toàn chưa cache XLSX — chống Formula Injection
+    const q = v => '"' + safeCsvCell(v).replace(/"/g, '""') + '"';
     const csv = '\ufeff' + aoa.map(r => r.map(q).join(',')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));

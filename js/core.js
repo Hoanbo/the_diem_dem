@@ -236,3 +236,31 @@ export function evalQtyExpression(s) {
     return null;
   }
 }
+
+/**
+ * Chống Formula Injection khi xuất CSV: thêm tiền tố nháy đơn cho chuỗi bắt đầu bằng = + - @ tab CR.
+ */
+export function safeCsvCell(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'number') return String(v);
+  const s = String(v);
+  return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+}
+
+/**
+ * Chuẩn hóa đối tượng ô cho SheetJS (XLSX): ép mọi ô chuỗi sang kiểu t:'s', xóa mọi thuộc tính công thức (f).
+ */
+export function sanitizeXlsxWorksheet(ws) {
+  if (!ws) return ws;
+  Object.keys(ws).forEach(addr => {
+    if (addr.startsWith('!')) return;
+    const cell = ws[addr];
+    if (!cell) return;
+    if (cell.f) delete cell.f;
+    if (cell.t !== 'n') {
+      cell.t = 's';
+      cell.v = String(cell.v ?? '');
+    }
+  });
+  return ws;
+}
