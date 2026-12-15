@@ -1,4 +1,4 @@
-import { API_URL, APP_VERSION, ROLE_LABELS, $, LS, state, isBoss, can, cacheKey, getQ, setQ, say, beep } from './store.js';
+import { API_URL, APP_VERSION, ROLE_LABELS, $, LS, state, isBoss, can, cacheKey, clearUserCache, getQ, setQ, say, beep } from './store.js';
 
 const READ = ['getTag', 'getTagList', 'getProjectList', 'lookupItem', 'codeLocations', 'getLocations'];
 
@@ -67,7 +67,17 @@ export function askLogin() {
       const pinVal = $('loginPin').value.trim();
       if (!nameVal || !pinVal) { $('loginErr').textContent = 'Vui lòng nhập đầy đủ Tên tài khoản và mã PIN.'; return; }
       try {
-        state.session = await run('login', nameVal, pinVal);
+        const prevName = state.session ? state.session.name : '';
+        const prevRole = state.session ? state.session.role : '';
+        const nextSess = await run('login', nameVal, pinVal);
+        if (prevName && (prevName !== nextSess.name || prevRole !== nextSess.role)) {
+          const qLen = getQ().length;
+          if (qLen > 0 && !confirm(`Đang còn ${qLen} thẻ chờ đồng bộ trong hàng đợi offline của phiên trước. Bạn vẫn muốn chuyển sang tài khoản "${nextSess.name}"? (Hàng đợi sẽ được giữ nguyên).`)) {
+            return;
+          }
+          clearUserCache();
+        }
+        state.session = nextSess;
         LS.set('lastUser', nameVal);
         LS.set('session', state.session);
         applyRole();
@@ -118,6 +128,7 @@ export async function run(fn, ...args) {
     return run(fn, ...args);
   }
   if (data.needLogin) {
+    clearUserCache();
     state.session = null;
     LS.set('session', null);
     applyRole();

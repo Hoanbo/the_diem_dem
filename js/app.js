@@ -1,4 +1,4 @@
-import { $, LS, FIELDS, state, baseUrl, pq, tagLink, projLink, localToday, normLoc, getQ, setQ, say, beep, parseQrParams } from './store.js';
+import { $, LS, FIELDS, state, baseUrl, pq, tagLink, projLink, localToday, normLoc, clearUserCache, getQ, setQ, say, beep, parseQrParams } from './store.js';
 import { run, askLogin, applyRole, ensureLogin, sync, syncOne } from './api.js';
 import { syncSelect, stopScan, openScanTag, openSyncModal } from './ui.js';
 import { initHome } from './views/home.js';
@@ -52,7 +52,18 @@ function bindEventsOnce() {
     if (await askLogin()) { applyRole(applyMode); beep(true); say('Đăng nhập thành công.', 'ok'); route(); }
   };
   $('btnLogout').onclick = () => {
-    state.session = null; LS.set('session', null); applyRole(applyMode); say('Đã đăng xuất.', 'ok'); route();
+    const qLen = getQ().length;
+    if (qLen > 0 && !confirm(`Còn ${qLen} thẻ chờ đồng bộ trong hàng đợi offline. Hàng đợi sẽ không bị xóa, nhưng bạn cần đăng nhập lại để đồng bộ. Tiếp tục đăng xuất?`)) {
+      return;
+    }
+    clearUserCache();
+    state.session = null;
+    state.cur = null;
+    state.allTags = [];
+    LS.set('session', null);
+    applyRole(applyMode);
+    say('Đã đăng xuất và xóa bộ nhớ đệm phiên.', 'ok');
+    route();
   };
   $('btnBossRe').onclick = () => { state.presetFlt = 're'; navigate(projLink('ALL')); };
   $('btnBossDiff').onclick = () => { state.presetFlt = 'diff'; navigate(projLink('ALL')); };

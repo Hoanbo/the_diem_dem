@@ -60,8 +60,24 @@ export const tagLink = (id, proj) => buildQrLink(baseUrl(), state.sheetId, proj 
 export const projLink = c => buildQrLink(baseUrl(), state.sheetId, c, '');
 export const homeLink = () => baseUrl() + (state.sheetId ? '?' + pq() : '');
 
-export const cacheKey = (fn, args) => `c:${state.sheetId}:${fn}:${JSON.stringify(args)}`;
+export const cacheKey = (fn, args) => {
+  const u = state.session ? state.session.name : 'anon';
+  const r = state.session ? state.session.role : 'NONE';
+  return `c:${state.sheetId}:${u}:${r}:${fn}:${JSON.stringify(args)}`;
+};
 export const getCached = (fn, ...args) => LS.get(cacheKey(fn, args), null);
+
+export function clearUserCache() {
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('c:')) keys.push(k);
+    }
+    keys.forEach(k => localStorage.removeItem(k));
+    sessionStorage.removeItem('order');
+  } catch (e) {}
+}
 
 export const getQ = () => LS.get('queue', []);
 export const setQ = q => {
