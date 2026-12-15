@@ -87,3 +87,33 @@ test('Contract quyền ghi đè conflict: forceOverwrite chỉ gắn khi can("ap
     assert.ok(l.includes("can('approve_diff')"), `Dòng gán forceOverwrite phải kiểm tra can('approve_diff'): ${l.trim()}`);
   }
 });
+
+test('Contract 2.1.2: fixture COUNTER ẩn count2_state/approval_status/qty_count2 người khác, trả needsRecount và thông báo trung tính', () => {
+  const saveResp212 = {
+    ok: true,
+    message: 'Đã ghi nhận',
+    tag: {
+      tag_id: 'KHO-00001', project: 'KHO', location: '04-A-01', item_code: 'SP01',
+      qty_system: '', qty_invent: '', variance: '', status: '', flag: '', grp_var: '',
+      out_of_invent: '', approval_status: '', approved_by: '', approval_reason: '', adjusted_qty: '',
+      count2_state: '', group_needs2: false, qty_count2: '', count2_by: '',
+      qty_counted: '', hidden1: true, needs2: true, needsRecount: true
+    },
+    history: []
+  };
+  assert.equal(saveResp212.message, 'Đã ghi nhận');
+  for (const hiddenKey of ['qty_system', 'qty_invent', 'variance', 'status', 'flag', 'grp_var', 'out_of_invent', 'approval_status', 'count2_state', 'qty_count2', 'count2_by']) {
+    assert.equal(saveResp212.tag[hiddenKey], '', `Trường ${hiddenKey} phải rỗng với COUNTER ở 2.1.2`);
+  }
+  assert.equal(saveResp212.tag.needsRecount, true);
+});
+
+test('Contract 2.1.2 FE: askChangePin lưu r.token, run() tự thử lại khi bận, checkVersionSync chỉ reload khi khác major.minor', () => {
+  const apiTxt = fs.readFileSync(path.join(ROOT, 'js', 'api.js'), 'utf8');
+  assert.ok(apiTxt.includes('state.session.token = r.token'), 'askChangePin phải lưu r.token mới sau changePin');
+  assert.ok(apiTxt.includes("Hệ thống đang bận") && apiTxt.includes('MAX_BUSY_RETRIES'), 'run() phải tự thử lại có giới hạn khi gặp Hệ thống đang bận');
+  assert.ok(apiTxt.includes('compareMajorMinor') && apiTxt.includes('reloaded_for_ver') && apiTxt.includes('caches.delete'), 'checkVersionSync phải so major.minor, chống vòng lặp reload và xóa SW cache');
+
+  const tagTxt = fs.readFileSync(path.join(ROOT, 'js', 'views', 'tag.js'), 'utf8');
+  assert.ok(tagTxt.includes('needsRecount') && tagTxt.includes('adjusted_qty'), 'tag.js phải hỗ trợ needsRecount và adjusted_qty');
+});

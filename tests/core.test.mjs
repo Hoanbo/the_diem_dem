@@ -13,7 +13,8 @@ import {
   evalQtyExpression,
   safeCsvCell,
   sanitizeXlsxWorksheet,
-  partitionOfflineQueue
+  partitionOfflineQueue,
+  compareMajorMinor
 } from '../js/core.js';
 
 test('normalizeLocation chuẩn hóa chữ hoa, tiền tố R, khoảng trắng và mọi dấu gạch', () => {
@@ -152,6 +153,13 @@ test('partitionOfflineQueue tách hàng đợi theo đúng userName và sheetId'
   assert.equal(r.mine[0].item.p.tagId, 'KHO-00001');
   assert.equal(r.others.length, 2);
   assert.deepEqual(r.otherOwners.sort(), ['An', 'Bình']);
+});
+
+test('compareMajorMinor phân biệt trùng, khác patch và khác major.minor', () => {
+  assert.equal(compareMajorMinor('2.1.2', '2.1.2'), 'same');
+  assert.equal(compareMajorMinor('2.1.2', '2.1.1'), 'patch');
+  assert.equal(compareMajorMinor('2.2.0', '2.1.2'), 'major_minor');
+  assert.equal(compareMajorMinor('3.0.0', '2.1.2'), 'major_minor');
 });
 
 test('Mô phỏng tải 10 người dùng đồng thời trên hàng đợi khóa & cache Dashboard', async () => {

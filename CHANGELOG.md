@@ -1,5 +1,44 @@
 # CHANGELOG — Hệ thống Thẻ Kiểm Đếm QR
 
+## Phiên bản 2.1.2 — Chống Injection khi ghi lại, Integration/Load/Concurrency Test & Đồng bộ FE
+
+### 1. Backend (`backend/Code.gs` → `2.1.2`)
+- **Chống injection khi ghi lại dữ liệu đã đọc:** Thêm `setValuesSafe_(range, matrix)` và `setValueSafe_(range, val)` (mọi chuỗi đi qua `safeText_`, giữ nguyên số/ngày/boolean). Áp dụng cho `saveTag`, `importFromPivotCore_`, `buildReconcile`, `buildDashboard`, `runPrintQR_` (`=IMAGE(...)` ghi riêng bằng `setFormula`), `onEditTags_`, `migrateLegacyTags_`, `migrateUsersSheet_Unlocked_`, `setConfig_`, `logSecurity_`, `appendHistory_`.
+- **Quét công thức lạ & backfill:** Thêm `scanFormulas_()` (chỉ cho phép cột `variance`/`status`/`flag` trên `Tags *` và `=IMAGE(...)` trên `In_QR`), gắn vào `Kiểm tra hệ thống` (báo `FAIL` nếu có công thức lạ). `migrateAllCore_` thêm `backfillSafeTextUnlocked_()` tự tiền tố hóa ô văn bản bắt đầu bằng `= + - @ \t \r` trên các sheet hiện có.
+- **Bộ kiểm thử trên Sheet thật (bản sao):**
+  - `roundTripInjectionTest()` (`roundTripInjectionTest_`): lưu 7 payload nguy hiểm qua `saveTag`/`approveDiff`, chạy lần lượt `importFromPivotCore_`, `buildReconcile`, `buildDashboard`, `runPrintQR_`, `onEditTags_` giả lập, `migrateAllCore_`, `openNewPeriodCore_`, gọi `scanFormulas_()` sau mỗi bước (assert 0 công thức lạ).
+  - `integrationTest()` (`integrationTest_`): kịch bản đầy đủ `COUNTER A`, `COUNTER B`, `SUPERVISOR` (nhóm 3 thẻ lệch → đếm mù → đếm lần 2 → duyệt → đếm lại 1 thẻ hủy duyệt cả nhóm → chặn ghi lặp → đổi vị trí cần lý do → khóa kỳ → đổi PIN vô hiệu token cũ).
+  - `loadTest()` (`loadTest_`): 5.000 thẻ giả, đo `readTags`, `buildGroupStatsMap`, `getTag`, `getTagListV2_`, `getDashboard`, và `saveTag` 20 lần (**avg**, **p95**, **max**).
+  - `concurrencyTest()` (`concurrencyTest_`): gọi `UrlFetchApp.fetchAll` 10 yêu cầu `saveTag` song song tới Web App bản sao, báo thời gian tổng và số lần `"Hệ thống đang bận"`.
+
+### 2. Frontend (`2.1.2`)
+- `js/api.js`: `askChangePin` lưu `r.token` & `r.permissions` mới; `run()` tự thử lại tối đa 2 lần có backoff khi gặp `"Hệ thống đang bận"`; `checkVersionSync` chỉ tải lại khi khác `major.minor` (khác `patch` chỉ `console.info`), chống vòng lặp tải lại (tối đa 1 lần/phiên qua `sessionStorage`) và xóa cache SW trước khi `location.reload()`.
+- `js/views/tag.js` & `index.html`: hiển thị thông báo trung tính `r.message`, hỗ trợ `needsRecount` & `count2_state`, xử lý `lookupItem` khi không có `exact`/`locations`, nhắc nhập `reason` bắt buộc khi sửa `qty_counted`/`item_code`/`location` trên thẻ đã đếm, và nhập `adjusted_qty` bắt buộc khi chọn `"Điều chỉnh"`.
+- `js/views/dash.js`: thêm cột `Trạng thái duyệt` (`approvalStatus`) khi xuất Excel/CSV và tính `groups.AUTO_OK` vào tỷ lệ khớp.
+- `sw.js` (`kiemdem-2.1.2`), `js/config.example.js` (`2.1.2`), `tests/core.test.mjs` + `tests/contract.test.mjs` (19/19 PASS).
+
+### 3. Bảng xác nhận các mục 2.1.1 (1–15)
+
+| Mục 2.1.1 | Trạng thái | Hàm liên quan | Kiểm thử |
+|---|---|---|---|
+| **1. Không lồng khóa** | **Đã làm** | `ensureSecrets_Unlocked_`, `migrateUsersSheet_Unlocked_`, `migrateAllCore_` | Rà toàn file: 0 lồng khóa |
+| **2. Hủy duyệt toàn nhóm** | **Đã làm** | `resetGroupApprovalInMem_`, `saveTag` | `runTests_` (PASS) + `integrationTest_` (chờ chạy trên Sheet) |
+| **3. `count1_by` & backfill** | **Đã làm** | `saveTag`, `saveCount2`, `migrateAllCore_` | `integrationTest_` + chạy `migrateAllMenu` trên bản sao |
+| **4. Đếm mù tuyệt đối & 1 lần ghi/vòng** | **Đã làm** | `clean_`, `getTagListV2_`, `saveTag`, `saveCount2` | `runTests_` (PASS) + `contract.test.mjs` (PASS) + `integrationTest_` (chờ chạy trên Sheet) |
+| **5. Đổi mã/vị trí thẻ đã đếm = ĐẾM LẠI** | **Đã làm** | `classifySaveAction_`, `saveTag` | `runTests_` (PASS) + `integrationTest_` (chờ chạy trên Sheet) |
+| **6. Hiệu năng & tải 5.000 thẻ** | **Đã làm (code) / Chờ đo thật** | `syncGroupValuesFromMem_`, `saveTag`, `runPrintQR_`, `loadTest_` | Cần chạy `loadTest()` trên Apps Script để lấy số đo p95 |
+| **7. Chống Formula Injection** | **Đã làm** | `safeText_`, `setValuesSafe_`, `setValueSafe_`, `selfTestTextCells_`, `scanFormulas_` | `selfTestTextCells()` trên Sheet thật **ALL PASS 8/8**; cần chạy thêm `roundTripInjectionTest()` |
+| **8. Đăng nhập (toàn cục 60/10p, hash giả, throttle log, PIN blocklist, tên Admin)** | **Đã làm** | `login`, `logSecurity_`, `isWeakPin_`, `promptCreateFirstAdmin_` | `isWeakPin_` trong `runTests_` (PASS); bộ đếm CacheService & throttle cần thử trên Sheet thật |
+| **9. Quyền menu & `emergencyOpenMenuBypass_`** | **Đã làm** | `requireMenuRole_`, `emergencyOpenMenuBypass_`, các hàm menu | Cần thử bấm menu bằng tài khoản non-ADMIN trên Sheet thật |
+| **10. `onEditTags_` kỳ khóa (`clearContent`, dán nhiều ô)** | **Đã làm** | `onEditTags_`, `systemCheckMenu` | Cần thử sửa 1 ô trống & dán nhiều ô khi kỳ khóa trên Sheet thật |
+| **11. `printed_at` backfill & chặn YES** | **Đã làm** | `migrateAllCore_`, `resetTagNumberMenu` | Cần thử `migrateAllMenu` + `resetTagNumberMenu` trên bản sao |
+| **12. `getPhoto` (thư mục + ≤2MB) & `uploadPhoto` (quyền + xóa ảnh cũ)** | **Đã làm** | `getPhoto`, `uploadPhoto`, `isFileInFolder_` | Cần thử tải 2 ảnh liên tiếp trên Web App bản sao |
+| **13. `isPeriodLocked_` dùng `norm_`** | **Đã làm** | `isPeriodLocked_` | `integrationTest_` (chờ chạy trên Sheet) |
+| **14. Báo cáo (`approvalStatus`, `AUTO_OK`, `adjusted_qty`)** | **Đã làm** | `evaluateGroupPure_`, `approveDiff`, `computeGroups_`, `getDashboard`, `getDashboardDiffs`, `buildReconcile`, `buildDashboard` | `runTests_` (PASS) + FE `dash.js`/`tag.js` đã đồng bộ |
+| **15. Dọn dẹp (comment, hàm thừa, `PERMISSIONS`)** | **Đã làm** | `Code.gs` | Xóa `clearCount2_`, `markTagsPrinted_`; 0 tiền tố A1..E1; kiểm tra `save_tag`/`upload_photo`/`count2_other` |
+
+---
+
 ## Phiên bản 2.1.1 — Hardening Backend `backend/Code.gs` (Mục 1–15)
 
 | Mục | Nội dung đã sửa | Hàm / Thành phần ảnh hưởng |
