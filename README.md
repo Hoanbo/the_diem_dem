@@ -49,10 +49,10 @@ node --test tests/*.test.mjs
    - Dán `backend/Code.gs` và `backend/appsscript.json` vào Google Apps Script.
    - Chọn **Triển khai → Quản lý các bản triển khai → Phiên bản mới → Triển khai**.
    - Tải lại Google Sheet → chạy `Thẻ kiểm đếm 📱 → ⚙️ Bảo trì & Quản trị → 🔐 Đăng ký file vào ALLOWED_SHEETS` → chạy `📦 Chạy Migrate dữ liệu an toàn`.
-3. **Frontend (Netlify):**
+3. **Frontend (Netlify — tự sinh `js/config.js` qua `tools/gen-config.mjs`):**
+   - Trong Netlify Dashboard → **Site configuration → Environment variables**, khai báo biến `API_URL` = URL Web App Apps Script (`/exec`). `netlify.toml` sẽ tự chạy `node tools/gen-config.mjs` để sinh `js/config.js` lúc build (không lưu URL/ID thật trong git).
    - Tăng hằng số `CACHE_VERSION` trong `sw.js` khi có thay đổi giao diện/script để trình duyệt tự xóa cache cũ.
-   - Đảm bảo `js/config.js` trên môi trường deploy có `API_URL` chính xác (không hardcode `DEFAULT_SHEET_ID`).
-   - Deploy lên Netlify (`netlify.toml` tự áp dụng header bảo mật và `Cache-Control: no-cache` cho `sw.js`).
+   - `netlify.toml` tự áp dụng header bảo mật (CSP, `Permissions-Policy: camera=(self)`) và `Cache-Control: no-cache` cho `sw.js`.
 4. **Kế hoạch quay lui (Rollback):**
    - BE: Chọn lại phiên bản triển khai liền trước trong Apps Script.
    - FE: Publish lại bản deploy ổn định trước đó trên Netlify.

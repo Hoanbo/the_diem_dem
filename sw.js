@@ -19,7 +19,11 @@ const ASSETS = [
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE_VERSION).then(c => c.addAll(ASSETS)));
+  e.waitUntil(
+    caches.open(CACHE_VERSION).then(c =>
+      Promise.allSettled(ASSETS.map(a => c.add(a).catch(() => null)))
+    )
+  );
 });
 
 self.addEventListener('activate', e => {
