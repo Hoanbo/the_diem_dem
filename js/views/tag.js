@@ -81,7 +81,14 @@ export function applyMode() {
   $('c2Info').textContent = boss
     ? `Lần 1: ${cur.qty_counted === '' ? '-' : cur.qty_counted} · Lần 2: ${has2 ? cur.qty_count2 + ' (' + (cur.count2_by || '?') + ')' : 'chưa có'} · Hệ thống: ${cur.qty_system === '' ? '-' : cur.qty_system}${cur.count2_state ? ' · ' + cur.count2_state : ''}`
     : 'Đếm độc lập, không xem số lần 1. Người đếm lần 1 không được tự đếm lần 2.';
-  if ($('approveCard')) $('approveCard').style.display = (!periodLocked && can('approve_diff') && isCounted(cur)) ? '' : 'none';
+  if ($('approveCard')) {
+    $('approveCard').style.display = (!periodLocked && can('approve_diff') && isCounted(cur)) ? '' : 'none';
+    if ($('approveInfo')) {
+      $('approveInfo').textContent = cur.approval_status
+        ? `Hiện tại: ${cur.approval_status}${cur.approved_by ? ' (' + cur.approved_by + ')' : ''}${cur.approval_reason ? ' — ' + cur.approval_reason : ''}`
+        : 'Chọn trạng thái duyệt và nhập lý do bắt buộc.';
+    }
+  }
   if ($('btnReprint')) $('btnReprint').style.display = can('reprint_tag') ? '' : 'none';
   updateVariance();
 }
@@ -282,10 +289,39 @@ export async function saveC2(accept) {
   if (!(await ensureLogin())) return;
   const v = accept ? null : evalQty($('c2q').value);
   if (!accept && (v === '' || v === null)) return say('Nhập số đếm lần 2 hợp lệ.', 'err');
+  let reason = '';
+  if (accept) {
+    const rIn = prompt('Chấp nhận số đếm lần 2 làm kết quả chính thức.\nNhập lý do / ghi chú duyệt (có thể để trống nếu trong ngưỡng):', '');
+    if (rIn === null) return;
+    reason = rIn.trim();
+  }
   try {
-    const r = await run('saveCount2', { tagId: state.tagId, value: v, accept });
+    const r = await run('saveCount2', { tagId: state.tagId, value: v, accept, reason });
     fill(r.tag, state.cur && state.cur.projectLabel); renderHistory(r.history); $('c2q').value = '';
     beep(true); say(accept ? 'Đã chấp nhận số đếm lần 2.' : 'Đã lưu số đếm lần 2.', 'ok');
+  } catch (e) { beep(false); say(e.message || e, 'err'); }
+}
+
+export async function doApproveDiff() {
+  if (!(await ensureLogin())) return;
+  const status = $('approveStatus') ? $('approveStatus').value : 'Đã duyệt';
+  const reason = $('approveReason') ? $('approveReason').value.trim() : '';
+  if (!reason) return say('Bắt buộc nhập lý do khi duyệt / điều chỉnh.', 'err');
+  try {
+    const r = await run('approveDiff', { tagId: state.tagId, status, reason });
+    fill(r.tag, state.cur && state.cur.projectLabel); renderHistory(r.history);
+    if ($('approveReason')) $('approveReason').value = '';
+    beep(true); say('Đã lưu trạng thái duyệt: ' + status + '.', 'ok');
+  } catch (e) { beep(false); say(e.message || e, 'err'); }
+}
+
+export async function doReprintTag() {
+  if (!(await ensureLogin())) return;
+  const reason = prompt('In lại thẻ ' + state.tagId + ' (giữ nguyên mã cũ).\nNhập lý do (VD: Thẻ rách / mất):');
+  if (reason === null) return;
+  try {
+    const r = await run('reprintTag', state.tagId, reason.trim());
+    beep(true); say(r.message || 'Đã tạo bản in lại trên sheet In_QR.', 'ok');
   } catch (e) { beep(false); say(e.message || e, 'err'); }
 }
 

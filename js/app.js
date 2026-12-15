@@ -3,7 +3,7 @@ import { run, askLogin, applyRole, ensureLogin, sync, syncOne } from './api.js';
 import { syncSelect, stopScan, openScanTag, openSyncModal } from './ui.js';
 import { initHome } from './views/home.js';
 import { initList, renderList, listState } from './views/list.js';
-import { initTag, applyMode, save, doSave, saveC2, lookup, formFields, stepTag, onQtyInput, onBoxInput, showPhoto, resizeImg } from './views/tag.js';
+import { initTag, applyMode, save, doSave, saveC2, doApproveDiff, doReprintTag, lookup, formFields, stepTag, onQtyInput, onBoxInput, showPhoto, resizeImg } from './views/tag.js';
 import { initDash, loadDash, dashState } from './views/dash.js';
 
 export function navigate(url) {
@@ -142,6 +142,8 @@ function bindEventsOnce() {
   };
   $('c2Save').onclick = () => saveC2(false);
   $('c2Accept').onclick = () => saveC2(true);
+  if ($('btnApproveSave')) $('btnApproveSave').onclick = doApproveDiff;
+  if ($('btnReprint')) $('btnReprint').onclick = doReprintTag;
   $('photoIn').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (!(await ensureLogin())) return;

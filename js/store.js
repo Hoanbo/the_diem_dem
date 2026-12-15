@@ -49,6 +49,7 @@ export const state = {
 export const can = perm => {
   if (!state.session) return false;
   if (Array.isArray(state.session.permissions)) return state.session.permissions.includes(perm);
+  // TODO: đồng bộ bỏ fallback khi mọi bản BE đều trả mảng permissions lúc đăng nhập
   return hasPermission(state.session.role, perm);
 };
 export const isBoss = () => can('view_system');

@@ -138,6 +138,19 @@
       <button id="c2Accept" type="button" style="display:none;margin-top:8px;width:100%">Chấp nhận số lần 2 làm kết quả</button>
     </div>
 
+    <div class="card" id="approveCard" style="display:none">
+      <b>Duyệt chênh lệch &amp; In lại thẻ</b>
+      <div id="approveInfo" class="hint"></div>
+      <div class="row" style="margin-top:8px">
+        <select id="approveStatus"><option value="Đã duyệt">Đã duyệt</option><option value="Điều chỉnh">Điều chỉnh</option></select>
+      </div>
+      <input id="approveReason" placeholder="Bắt buộc nhập lý do duyệt / điều chỉnh..." style="margin-top:8px">
+      <div class="row" style="margin-top:8px">
+        <button id="btnApproveSave" class="primary" type="button">Lưu duyệt</button>
+        <button id="btnReprint" type="button" style="display:none">🔁 In lại thẻ này</button>
+      </div>
+    </div>
+
     <details class="acc" id="othersCard" style="display:none">
       <summary><span id="othersTitle">📍 Các vị trí khác của mã này</span></summary>
       <div class="acc-body">
