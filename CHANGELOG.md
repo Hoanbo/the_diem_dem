@@ -1,5 +1,37 @@
 # CHANGELOG — Hệ thống Thẻ Kiểm Đếm QR
 
+## Phiên bản 2.1.1 — Hardening Backend `backend/Code.gs` (Mục 1–15)
+
+| Mục | Nội dung đã sửa | Hàm / Thành phần ảnh hưởng |
+|---|---|---|
+| **1. Không lồng khóa** | Tách `ensureSecrets_Unlocked_()` và `migrateUsersSheet_Unlocked_()`; chỉ hàm ngoài cùng (`migrateAllMenu`, `ensureSecrets_`, `migrateUsersSheet_`) giữ `acquireScriptLock_`. Rà toàn file: 0 lệnh lồng khóa. | `ensureSecrets_Unlocked_`, `migrateUsersSheet_Unlocked_`, `migrateAllMenu` |
+| **2. Hủy duyệt toàn nhóm** | Khi đổi `qty_counted`/`item_code`/`location` hoặc `GỠ THẺ` của 1 thẻ thuộc nhóm có duyệt/đếm lần 2 → xóa `approval_status`, `approved_by`, `approval_reason`, `qty_count2`, `count2_by`, `adjusted_qty` của **mọi thẻ cùng nhóm** và ghi History `HỦY DUYỆT NHÓM`. | `resetGroupApprovalInMem_`, `saveTag` |
+| **3. `count1_by` chuẩn xác** | `ĐẾM LẠI` vẫn còn số đếm → đặt `count1_by = ME_.name` (không xóa). Bỏ fallback `updated_by`. `migrateAllMenu` backfill `count1_by` từ dòng `qty_counted` đầu tiên trong `History`, nếu không có đặt `"(không rõ)"` (chỉ Giám sát được đếm lại). | `saveTag`, `saveCount2`, `migrateAllMenu` |
+| **4. Đếm mù tuyệt đối** | Với vai trò không có `view_system`: (a) không trả `count2_state`/`approval_status`, chỉ trả `needsRecount` khi đúng người được yêu cầu đếm lại; (b) giới hạn 1 lần ghi/vòng cho `COUNTER` (chống dò ngưỡng, ghi `COUNTER_REPEAT_WRITE`); (c) ẩn `qty_count2`/`count2_by` của người khác; (d) trả thông báo trung tính `"Đã ghi nhận"` và không lộ trạng thái nhóm khi lỗi. | `clean_`, `getTagListV2_`, `saveTag`, `saveCount2` |
+| **5. Đổi mã / vị trí trên thẻ đã đếm** | Trong `saveTag`, đổi `item_code` hoặc `location` trên thẻ đã có `qty_counted` đều phân loại là `ĐẾM LẠI` (bắt buộc `reason`, chỉ `count1_by` hoặc quyền `recount_any`). | `classifySaveAction_`, `saveTag` |
+| **6. Hiệu năng & tải 5.000 thẻ** | Đọc thẻ dự án 1 lần/request, cập nhật trong bộ nhớ, đồng bộ chỉ các dòng nhóm khác rỗng bị ảnh hưởng (`syncGroupValuesFromMem_`); bỏ `clearDashCache_()` khỏi `saveTag`/`saveCount2`/`approveDiff`/`onEditTags_`; `runPrintQR_` chỉ giữ khóa quanh tạo thẻ & ghi Sheet (không giữ khi `UrlFetch`/`Drive`); `loadTest_` đo thêm `saveTag` x20 và `getTagListV2_` 5.000 thẻ. | `syncGroupValuesFromMem_`, `saveTag`, `saveCount2`, `approveDiff`, `runPrintQR_`, `loadTest_` |
+| **7. Chống Formula Injection** | Thêm `selfTestTextCells_()` thử thực tế `"=1+1"`, `"+1"`, `"-1"`, `"@x"` trên ô `@` và ô thường qua `setValues`; `appendHistory_` đặt `@` cho cột chuỗi và `histRow_` không ghi dấu `'` dư. | `selfTestTextCells_`, `histRow_`, `appendHistory_` |
+| **8. Đăng nhập & PIN** | Bộ đếm toàn cục 60 lần sai/10 phút (không giữ `LockService`) chặn tài khoản không tồn tại hoặc đang có lượt sai nhưng không khóa tài khoản hợp lệ; throttle `logSecurity_` (1 dòng/sự kiện/tài khoản/phút, tối đa 200 dòng/giờ); tính băm giả khi tài khoản không tồn tại; mở rộng blocklist PIN + ngày sinh `ddmmyy`; cho nhập tên Admin đầu tiên. | `login`, `logSecurity_`, `isWeakPin_`, `promptCreateFirstAdmin_` |
+| **9. Quyền menu & lưu ý Sheet** | `importFromPivot`, `fixFormulaMenu`, `installEditTriggerMenu` yêu cầu `ADMIN`; `printQRMenu`, `printQRQuickMenu`, `printQRFromDialog`, `reprintTagMenu` yêu cầu `SUPERVISOR`. Đổi `emergencyResetAdminEmail_` → `emergencyOpenMenuBypass_` (xác nhận hộp thoại + nhật ký + 5 phút). **Lưu ý bảo mật:** *Quyền chỉnh sửa file Google Sheet tương đương toàn quyền; chỉ chia sẻ quyền chỉnh sửa Sheet cho Quản trị viên.* | `requireMenuRole_`, `emergencyOpenMenuBypass_`, các hàm menu |
+| **10. `onEditTags_` kỳ khóa** | Nếu sửa 1 ô mà `oldValue === undefined` → `clearContent()`. Nếu dán nhiều ô khi kỳ khóa → ghi cảnh báo `History` + `Nhật ký bảo mật` + hiển thị cảnh báo trong `Kiểm tra hệ thống`. | `onEditTags_`, `systemCheckMenu` |
+| **11. `printed_at`** | `migrateAllMenu` đánh dấu mọi thẻ hiện có chưa có `printed_at` thành `"(đã in trước 2.1)"`; `resetTagNumberMenu` chặn `YES` nếu có thẻ đã in. | `migrateAllMenu`, `resetTagNumberMenu` |
+| **12. Bảo mật ảnh** | `getPhoto` kiểm tra file nằm trong `CFG.PHOTO_FOLDER` và kích thước ≤ 2MB; `uploadPhoto` kiểm tra `can_('upload_photo')` và chuyển ảnh cũ của thẻ vào thùng rác (`setTrashed(true)`) sau khi ghi tham chiếu mới. | `getPhoto`, `uploadPhoto`, `isFileInFolder_` |
+| **13. `isPeriodLocked_`** | Chuẩn hóa so sánh bằng `norm_(getConfig_().period_status) === 'da khoa'`. | `isPeriodLocked_` |
+| **14. Báo cáo & `adjusted_qty`** | Thêm cột `adjusted_qty` (bắt buộc nhập khi chọn `Điều chỉnh`, dùng trong tính chênh lệch & báo cáo); thêm `approvalStatus` vào `diffs`, `getDashboardDiffs`, `Đối soát`; tách `Đã duyệt (tự động)` (`AUTO_OK`) không làm giảm `Tỷ lệ khớp`. | `evaluateGroupPure_`, `approveDiff`, `computeGroups_`, `getDashboard`, `getDashboardDiffs`, `buildReconcile`, `buildDashboard` |
+| **15. Dọn dẹp** | Cập nhật comment đầu file (`2.1.1`), xóa hàm không dùng (`clearCount2_`, `markTagsPrinted_`), gỡ tiền tố `A1..E1` trong comment, kiểm tra thực tế `save_tag`, `upload_photo`, `count2_other` trong BE. | `Code.gs` |
+
+### Yêu cầu FE (tương thích 2.1.1)
+
+| Mức độ | File FE | Thay đổi cần đồng bộ |
+|---|---|---|
+| **Cao** | `js/api.js` (`askChangePin`) | Lưu `r.token` trả về từ `changePin()` vào `state.session.token` (token cũ vô hiệu ngay sau đổi PIN). |
+| **Cao** | `js/views/tag.js` (`save`) | Nhắc nhập `reason` khi sửa `qty_counted`, `item_code` hoặc `location` của thẻ đã đếm; hiện `res.message` (`"Đã ghi nhận"`) cho COUNTER. |
+| **Cao** | `js/views/tag.js` (`approveDiff`) | Khi chọn trạng thái `"Điều chỉnh"`, hiển thị ô nhập số lượng điều chỉnh bắt buộc và gửi `adjusted_qty`. |
+| **Trung bình** | `js/views/dash.js` | Hiển thị thêm cột `Trạng thái duyệt` (`approvalStatus`) khi xuất Excel và hiển thị chỉ số `groups.AUTO_OK` (đã duyệt tự động trong ngưỡng). |
+| **Trung bình** | `js/views/tag.js`, `js/views/list.js` | Dùng cờ `tag.needsRecount` (bên cạnh `needs2`) cho vai trò COUNTER. |
+
+---
+
 ## Phiên bản 2.1.0 — Nâng cấp Backend `backend/Code.gs` (A1–E1)
 
 ### Phần A — Bảo mật (A1–A8)
