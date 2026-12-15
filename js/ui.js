@@ -58,7 +58,7 @@ function loadScanLib() {
   return new Promise((ok, no) => {
     if (window.Html5Qrcode) return ok();
     const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    s.src = './js/vendor/html5-qrcode.min.js';
     s.onload = ok;
     s.onerror = () => no(new Error('Không tải được thư viện quét (cần mạng lần đầu).'));
     document.head.appendChild(s);

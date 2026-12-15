@@ -18,7 +18,7 @@ function loadXlsx() {
   return new Promise((ok, no) => {
     if (window.XLSX) return ok(window.XLSX);
     const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    s.src = './js/vendor/xlsx.full.min.js';
     s.onload = () => ok(window.XLSX);
     s.onerror = () => no(new Error('Không tải được thư viện Excel (cần mạng lần đầu).'));
     document.head.appendChild(s);
