@@ -148,8 +148,12 @@ function bindEventsOnce() {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (!(await ensureLogin())) return;
     try {
-      say('Đang tải ảnh...', 'info');
-      const r = await run('uploadPhoto', { tagId: state.tagId, data: await resizeImg(f) });
+      say('Đang nén và tải ảnh...', 'info');
+      const b64 = await resizeImg(f);
+      if (!b64 || b64.length > 2650000) {
+        return say('Ảnh sau nén vẫn vượt quá 2MB. Hãy chụp lại với độ phân giải thấp hơn.', 'err');
+      }
+      const r = await run('uploadPhoto', { tagId: state.tagId, data: b64 });
       state.cur.photo_url = r.url; showPhoto(); beep(true); say('Đã tải ảnh lên.', 'ok');
     } catch (er) {
       say(er.offline ? 'Cần có mạng để tải ảnh.' : (er.message || er), 'err');

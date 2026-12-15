@@ -246,8 +246,10 @@ export function renderDash() {
     </div>
     <div class="hint" style="margin-top:10px;text-align:right">
       Kỳ ${esc(d.periodCode || '-')} (${esc(d.periodStatus || 'Mở')}) · Thời gian thực: ${esc(d.updated)}${d.fromCache ? ' (từ cache 45s)' : ''} · Tự làm mới mỗi 60 giây
-      ${d.outInvent ? ` · <span style="color:var(--warn)">Ngoài invent: ${d.outInvent} thẻ</span>` : ''}
-      ${d.unknownManualEdits ? ` · <span style="color:var(--bad)">Sửa tay chưa rõ email: ${d.unknownManualEdits}</span>` : ''}
+      ${d.pendingApproval ? ` · <span style="color:var(--warn)">Chờ duyệt: ${esc(d.pendingApproval)} thẻ</span>` : ''}
+      ${d.outInvent ? ` · <span style="color:var(--warn)">Ngoài invent: ${esc(d.outInvent)} thẻ</span>` : ''}
+      ${d.unknownManualEdits ? ` · <span style="color:var(--bad)">Sửa tay chưa rõ email: ${esc(d.unknownManualEdits)}</span>` : ''}
+      ${(d.dupTagIds && d.dupTagIds.length) ? ` · <span style="color:var(--bad)">⚠ Trùng mã thẻ (${d.dupTagIds.length}): ${esc(d.dupTagIds.slice(0, 5).join(', '))}${d.dupTagIds.length > 5 ? '...' : ''}</span>` : ''}
     </div>`;
 
   $('btnCsv').onclick = async () => {
