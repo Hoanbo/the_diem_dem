@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  APP_VERSION,
   PERMISSIONS,
   hasPermission,
   normalizeLocation,
@@ -15,10 +14,6 @@ import {
   safeCsvCell,
   sanitizeXlsxWorksheet
 } from '../js/core.js';
-
-test('APP_VERSION theo chuẩn semver', () => {
-  assert.match(APP_VERSION, /^\d+\.\d+\.\d+$/);
-});
 
 test('normalizeLocation chuẩn hóa chữ hoa, tiền tố R, khoảng trắng và mọi dấu gạch', () => {
   assert.equal(normalizeLocation('r04-a-01'), '04-A-01');

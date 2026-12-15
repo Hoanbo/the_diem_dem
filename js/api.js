@@ -1,4 +1,4 @@
-import { API_URL, APP_VERSION, ROLE_LABELS, $, LS, state, isBoss, can, cacheKey, clearUserCache, getQ, setQ, say, beep } from './store.js';
+import { API_URL, FE_VERSION, CONFIG, ROLE_LABELS, $, LS, state, isBoss, can, cacheKey, clearUserCache, getQ, setQ, say, beep } from './store.js';
 
 const READ = ['getTag', 'getTagList', 'getProjectList', 'lookupItem', 'codeLocations', 'getLocations'];
 
@@ -16,10 +16,36 @@ export function applyRole(onApplyTagMode) {
   if ($('user')) $('user').value = state.session ? state.session.name : '';
   const ft = $('appFooter');
   if (ft) {
-    const per = state.session && state.session.period ? ` · Kỳ ${state.session.period} (${state.session.periodStatus || 'Mở'})` : '';
-    ft.textContent = `Hệ thống Thẻ Kiểm Đếm QR · ${APP_VERSION}${per}`;
+    const ver = state.serverVersion || (state.session && state.session.version) || '';
+    const perCode = state.periodCode || (state.session && state.session.period) || '';
+    const perSt = state.periodStatus || (state.session && state.session.periodStatus) || '';
+    const perTxt = perCode ? ` · Kỳ ${perCode} (${perSt || 'Mở'})` : '';
+    ft.textContent = `${CONFIG.APP_NAME || 'Hệ thống Thẻ Kiểm Đếm QR'}${ver ? ' · ' + ver : ''}${perTxt}`;
   }
   if (state.cur && onApplyTagMode) onApplyTagMode();
+}
+
+export function checkVersionSync(beVersion) {
+  if (!beVersion) return;
+  state.serverVersion = String(beVersion);
+  applyRole();
+  if (state.serverVersion !== FE_VERSION) {
+    say(`Phiên bản máy chủ (${state.serverVersion}) khác ứng dụng (${FE_VERSION}). Tải lại để cập nhật.`, 'err');
+  }
+}
+
+export async function pingServer() {
+  if (!state.sheetId) return null;
+  try {
+    const r = await run('ping');
+    if (r) {
+      if (r.period) state.periodCode = r.period;
+      if (r.periodStatus) state.periodStatus = r.periodStatus;
+      if (r.version) checkVersionSync(r.version);
+      else applyRole();
+    }
+    return r;
+  } catch (e) { return null; }
 }
 
 export function askChangePin(oldPinPrefill = '') {
@@ -78,6 +104,9 @@ export function askLogin() {
           clearUserCache();
         }
         state.session = nextSess;
+        if (nextSess.period) state.periodCode = nextSess.period;
+        if (nextSess.periodStatus) state.periodStatus = nextSess.periodStatus;
+        if (nextSess.version) checkVersionSync(nextSess.version);
         LS.set('lastUser', nameVal);
         LS.set('session', state.session);
         applyRole();

@@ -4,8 +4,6 @@
  * đều tập trung tại đây để đồng bộ với Apps Script (BE).
  */
 
-export const APP_VERSION = '2.0.0';
-
 export const ROLES = {
   COUNTER: 'COUNTER',
   SUPERVISOR: 'SUPERVISOR',

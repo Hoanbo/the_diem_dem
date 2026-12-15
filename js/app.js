@@ -1,5 +1,5 @@
 import { $, LS, FIELDS, state, baseUrl, pq, tagLink, projLink, localToday, normLoc, clearUserCache, getQ, setQ, say, beep, parseQrParams } from './store.js';
-import { run, askLogin, applyRole, ensureLogin, sync, syncOne } from './api.js';
+import { run, askLogin, applyRole, ensureLogin, sync, syncOne, pingServer } from './api.js';
 import { syncSelect, stopScan, openScanTag, openSyncModal } from './ui.js';
 import { initHome } from './views/home.js';
 import { initList, renderList, listState } from './views/list.js';
@@ -185,6 +185,7 @@ function init() {
   setQ(getQ());
   applyRole(applyMode);
   sync(false, openSyncModal);
+  pingServer();
   route();
 }
 

@@ -1,7 +1,8 @@
-import { APP_VERSION, ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams } from './core.js';
+import { ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams } from './core.js';
 import { CONFIG } from './config.js';
 
-export { APP_VERSION, ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams, CONFIG };
+export { ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams, CONFIG };
+export const FE_VERSION = CONFIG.FE_VERSION || '2.1.0';
 
 export const MAX_OFFLINE_QUEUE = CONFIG.MAX_OFFLINE_QUEUE || 50;
 
@@ -36,6 +37,9 @@ export const state = {
   locSuggestions: [],
   presetQ: '',
   presetFlt: '',
+  serverVersion: '',
+  periodCode: '',
+  periodStatus: '',
   session: LS.get('session', null),
   device: (() => {
     let d = LS.get('device', '');
@@ -54,7 +58,10 @@ export const can = perm => {
 };
 export const isBoss = () => can('view_system');
 export const isAdmin = () => can('manage_users');
-export const isPeriodLocked = () => !!(state.session && String(state.session.periodStatus || '').trim().toLowerCase() === 'đã khóa');
+export const isPeriodLocked = () => {
+  const st = state.periodStatus || (state.session && state.session.periodStatus) || '';
+  return String(st).trim().toLowerCase() === 'đã khóa';
+};
 export const baseUrl = () => location.origin + location.pathname;
 export const pq = () => (state.sheetId ? 'p=' + encodeURIComponent(state.sheetId) : '');
 export const tagLink = (id, proj) => buildQrLink(baseUrl(), state.sheetId, proj || '', id);
