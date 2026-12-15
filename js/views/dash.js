@@ -174,7 +174,7 @@ function openDashModal(title, list, fallback) {
   $('dmTitle').textContent = title;
   if (!list) $('dmBody').innerHTML = `<div class="hint">${fallback}</div>`;
   else if (!list.length) $('dmBody').innerHTML = '<div class="hint">Không có thẻ nào.</div>';
-  else $('dmBody').innerHTML = `<table>${list.map(x => `<tr class="pick" data-go="${tagLink(x.tag_id)}"><td><b>${esc(x.tag_id)}</b><div class="hint">${esc(x.proj || '')} · ${esc(x.location || '(trống)')}</div></td><td><b>${esc(x.item_code || '')}</b><div class="hint">${esc(x.item_name || '')}</div></td><td class="num">${x.qty_counted != null ? x.qty_counted : ''}</td></tr>`).join('')}</table>`;
+  else $('dmBody').innerHTML = `<table>${list.map(x => `<tr class="pick" data-go="${esc(tagLink(x.tag_id, x.proj))}"><td><b>${esc(x.tag_id)}</b><div class="hint">${esc(x.proj || '')} · ${esc(x.location || '(trống)')}</div></td><td><b>${esc(x.item_code || '')}</b><div class="hint">${esc(x.item_name || '')}</div></td><td class="num">${esc(x.qty_counted != null ? x.qty_counted : '')}</td></tr>`).join('')}</table>`;
   $('dmBody').querySelectorAll('tr[data-go]').forEach(tr => {
     tr.onclick = () => { $('dashModal').style.display = 'none'; state.navigate(tr.dataset.go); };
   });
@@ -298,7 +298,7 @@ export async function loadDash(silent, forceRefresh = false) {
     const sel = $('dashProj');
     if (dashState.data.projects && dashState.data.projects.length > 1) {
       const curV = dashState.proj;
-      sel.innerHTML = '<option value="ALL">Tất cả dự án</option>' + dashState.data.projects.map(p => `<option value="${esc(p.code)}">${esc(p.label)} (${p.code})</option>`).join('');
+      sel.innerHTML = '<option value="ALL">Tất cả dự án</option>' + dashState.data.projects.map(p => `<option value="${esc(p.code)}">${esc(p.label)} (${esc(p.code)})</option>`).join('');
       sel.value = curV; sel.style.display = ''; enhanceSelect('dashProj'); syncSelect('dashProj');
     }
     renderDash();
@@ -316,7 +316,7 @@ export async function initDash() {
   $('dashView').style.display = '';
   $('dashBack').href = homeLink();
   if (!isBoss()) await askLogin();
-  if (!isBoss()) { $('dash').innerHTML = '<div class="card hint">Chỉ tài khoản giám sát (SUPERVISOR) được xem trang này.</div>'; return; }
+  if (!can('view_dashboard')) { $('dash').innerHTML = '<div class="card hint">Chỉ tài khoản Giám sát hoặc Quản trị được xem trang này.</div>'; return; }
   await loadDash(false);
   if (dashState.timer) clearInterval(dashState.timer);
   dashState.timer = setInterval(() => { if (document.visibilityState === 'visible' && state.isDash) loadDash(true); }, 60000);
