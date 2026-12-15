@@ -1,7 +1,7 @@
-import { ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams } from './core.js';
+import { ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams, partitionOfflineQueue } from './core.js';
 import { CONFIG } from './config.js';
 
-export { ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams, CONFIG };
+export { ROLE_LABELS, hasPermission, normalizeLocation, buildQrLink, parseQrParams, partitionOfflineQueue, CONFIG };
 export const FE_VERSION = CONFIG.FE_VERSION || '2.1.0';
 
 export const MAX_OFFLINE_QUEUE = CONFIG.MAX_OFFLINE_QUEUE || 50;
@@ -91,7 +91,19 @@ export const getQ = () => LS.get('queue', []);
 export const setQ = q => {
   const ok = LS.set('queue', q);
   const n = q.length, c = $('sync');
-  if (c) { c.style.display = n ? '' : 'none'; c.textContent = n + ' thẻ chờ đồng bộ'; }
+  if (c) {
+    c.style.display = n ? '' : 'none';
+    if (n) {
+      const part = partitionOfflineQueue(q, state.session ? state.session.name : '', state.sheetId);
+      if (part.mine.length && part.others.length) {
+        c.textContent = `${part.mine.length} chờ · ${part.others.length} của ${part.otherOwners[0] || 'người khác'}`;
+      } else if (part.others.length && !part.mine.length) {
+        c.textContent = `${part.others.length} thẻ chờ của ${part.otherOwners[0] || 'người khác'}`;
+      } else {
+        c.textContent = n + ' thẻ chờ đồng bộ';
+      }
+    }
+  }
   return ok;
 };
 

@@ -1,4 +1,4 @@
-import { $, esc, state, isBoss, tagLink, getQ, say, beep, parseQrParams } from './store.js';
+import { $, esc, state, isBoss, can, tagLink, getQ, say, beep, parseQrParams } from './store.js';
 import { run } from './api.js';
 
 export function syncSelect(id) {
@@ -125,18 +125,24 @@ export async function openLightbox(url, tagId) {
 
 export function openSyncModal() {
   const q = getQ();
+  const curName = state.session ? state.session.name.toLowerCase() : '';
   $('syncCnt').textContent = q.length;
-  $('syncBody').innerHTML = q.length ? q.map((item, idx) => `
-    <div class="diff-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+  $('syncBody').innerHTML = q.length ? q.map((item, idx) => {
+    const otherOwner = item.userName && curName && item.userName.toLowerCase() !== curName;
+    const otherSheet = item.sheetId && state.sheetId && item.sheetId !== state.sheetId;
+    const lockedOwner = otherOwner || otherSheet;
+    return `<div class="diff-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
       <div style="min-width:0;flex:1">
-        <b>${esc(item.p.tagId)}</b> <span class="hint">(${esc(item.p.action)})</span>
+        <b>${esc(item.p.tagId)}</b> <span class="hint">(${esc(item.p.action)}${item.userName ? ' · ' + esc(item.userName) : ''})</span>
         <div class="hint">SL: ${esc(item.p.fields.qty_counted || '-')} · Vị trí: ${esc(item.p.fields.location || '-')}</div>
+        ${lockedOwner ? `<div class="hint" style="color:var(--warn)">🔒 Chờ tài khoản ${esc(item.userName || 'chủ phiên')} đăng nhập đúng file để đồng bộ</div>` : ''}
         ${item.err ? `<div class="hint" style="color:var(--bad)">${esc(item.err)}</div>` : ''}
       </div>
       <div style="display:flex;gap:5px;flex:0 0 auto">
-        ${(!item.conflict || isBoss()) ? `<button type="button" style="padding:4px 9px;font-size:11px;font-weight:600;color:var(--brand)" data-retryq="${idx}">${item.conflict ? 'Ghi đè' : 'Thử lại'}</button>` : ''}
+        ${(!lockedOwner && (!item.conflict || can('approve_diff'))) ? `<button type="button" style="padding:4px 9px;font-size:11px;font-weight:600;color:var(--brand)" data-retryq="${idx}">${item.conflict ? 'Ghi đè' : 'Thử lại'}</button>` : ''}
         <button type="button" class="danger" style="padding:4px 8px;font-size:11px" data-delq="${idx}">Xóa</button>
       </div>
-    </div>`).join('') : '<div class="hint">Không có thẻ nào đang chờ đồng bộ.</div>';
+    </div>`;
+  }).join('') : '<div class="hint">Không có thẻ nào đang chờ đồng bộ.</div>';
   $('syncModal').style.display = 'flex';
 }

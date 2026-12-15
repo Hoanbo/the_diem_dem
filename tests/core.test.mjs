@@ -12,7 +12,8 @@ import {
   buildQrLink,
   evalQtyExpression,
   safeCsvCell,
-  sanitizeXlsxWorksheet
+  sanitizeXlsxWorksheet,
+  partitionOfflineQueue
 } from '../js/core.js';
 
 test('normalizeLocation chuẩn hóa chữ hoa, tiền tố R, khoảng trắng và mọi dấu gạch', () => {
@@ -138,6 +139,19 @@ test('safeCsvCell & sanitizeXlsxWorksheet chống Formula Injection khi xuất C
   assert.equal(ws.A1.f, undefined);
   assert.equal(ws.B1.t, 'n');
   assert.equal(ws.B1.v, 42);
+});
+
+test('partitionOfflineQueue tách hàng đợi theo đúng userName và sheetId', () => {
+  const q = [
+    { userName: 'An', sheetId: 'S1', p: { tagId: 'KHO-00001' } },
+    { userName: 'Bình', sheetId: 'S1', p: { tagId: 'KHO-00002' } },
+    { userName: 'An', sheetId: 'S2', p: { tagId: 'KHO-00003' } }
+  ];
+  const r = partitionOfflineQueue(q, 'An', 'S1');
+  assert.equal(r.mine.length, 1);
+  assert.equal(r.mine[0].item.p.tagId, 'KHO-00001');
+  assert.equal(r.others.length, 2);
+  assert.deepEqual(r.otherOwners.sort(), ['An', 'Bình']);
 });
 
 test('Mô phỏng tải 10 người dùng đồng thời trên hàng đợi khóa & cache Dashboard', async () => {

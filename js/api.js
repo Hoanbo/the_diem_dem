@@ -1,4 +1,4 @@
-import { API_URL, FE_VERSION, CONFIG, ROLE_LABELS, $, LS, state, isBoss, can, cacheKey, clearUserCache, getQ, setQ, say, beep } from './store.js';
+import { API_URL, FE_VERSION, CONFIG, ROLE_LABELS, $, LS, state, isBoss, can, cacheKey, clearUserCache, partitionOfflineQueue, getQ, setQ, say, beep } from './store.js';
 
 const READ = ['getTag', 'getTagList', 'getProjectList', 'lookupItem', 'codeLocations', 'getLocations'];
 
@@ -177,15 +177,20 @@ export async function syncOne(idx, onRefreshModal) {
   const item = q[idx];
   if (!item) return;
   if (!state.session && !(await askLogin())) return say('Cần đăng nhập PIN để đồng bộ.', 'err');
+  if (item.userName && item.userName.toLowerCase() !== state.session.name.toLowerCase()) {
+    return say(`Thẻ này thuộc phiên của ${item.userName}, không thể gửi bằng tài khoản hiện tại.`, 'err');
+  }
+  if (item.sheetId && item.sheetId !== state.sheetId) {
+    return say('Thẻ này thuộc file Google Sheet khác.', 'err');
+  }
   try {
     const r = await run('saveTag', item.p);
     if (r.conflict) {
-      // Giữ đếm mù cho Nhân viên: không hiển thị số của người kia, chỉ Giám sát được ghi đè
       item.conflict = true;
-      item.err = isBoss()
+      item.err = can('approve_diff')
         ? 'Xung đột: thẻ vừa được cập nhật trên hệ thống. Chọn "Ghi đè" hoặc "Xóa".'
         : 'Xung đột: thẻ vừa được cập nhật. Vui lòng báo Giám sát xử lý hoặc chọn "Xóa".';
-      if (isBoss()) item.p.forceOverwrite = true;
+      if (can('approve_diff')) item.p.forceOverwrite = true;
       setQ(q);
       beep(false);
     } else if (!r.ok) {
@@ -215,23 +220,32 @@ export async function sync(manual, onRefreshModal) {
     while (q.length) {
       if (!state.session) {
         if (manual && await askLogin()) continue;
-        say('Cần đăng nhập PIN để đồng bộ.', 'err');
+        say('Cần đăng nhập để đồng bộ.', 'err');
         break;
       }
+      const part = partitionOfflineQueue(q, state.session.name, state.sheetId);
+      if (!part.mine.length) {
+        if (manual && part.others.length) {
+          say(`Còn ${part.others.length} thẻ chờ của ${part.otherOwners.join(', ')}. Không gửi bằng tài khoản hiện tại.`, 'info');
+        }
+        break;
+      }
+      const targetIdx = part.mine[0].idx;
+      const item = q[targetIdx];
       try {
-        const r = await run('saveTag', q[0].p);
+        const r = await run('saveTag', item.p);
         if (!r.ok) {
-          q[0].conflict = !!r.conflict;
-          q[0].err = r.conflict
-            ? (isBoss() ? 'Xung đột dữ liệu — bấm Ghi đè hoặc Xóa' : 'Xung đột dữ liệu — cần Giám sát xử lý')
+          item.conflict = !!r.conflict;
+          item.err = r.conflict
+            ? (can('approve_diff') ? 'Xung đột dữ liệu — bấm Ghi đè hoặc Xóa' : 'Xung đột dữ liệu — cần Giám sát xử lý')
             : (r.error || 'Lỗi');
-          if (r.conflict && isBoss()) q[0].p.forceOverwrite = true;
+          if (r.conflict && can('approve_diff')) item.p.forceOverwrite = true;
           setQ(q);
-          say('Thẻ ' + q[0].p.tagId + ': ' + q[0].err, 'err');
+          say('Thẻ ' + item.p.tagId + ': ' + item.err, 'err');
           break;
         }
         ok++;
-        q.shift();
+        q.splice(targetIdx, 1);
         setQ(q);
       } catch (e) {
         if (e.offline) break;

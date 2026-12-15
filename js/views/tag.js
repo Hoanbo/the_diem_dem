@@ -264,7 +264,12 @@ export async function doSave(fields, action, forceNext, reason) {
       }
       const safeFields = Object.assign({}, fields);
       delete safeFields.qty_system;
-      q.push({ p: { tagId: state.tagId, version: cur.version, fields: safeFields, action, reason: reason || '' }, at: Date.now() });
+      q.push({
+        userName: state.session ? state.session.name : '',
+        sheetId: state.sheetId,
+        p: { tagId: state.tagId, version: cur.version, fields: safeFields, action, reason: reason || '' },
+        at: Date.now()
+      });
       if (!setQ(q)) { beep(false); return say('Bộ nhớ trình duyệt đã đầy, không thể lưu tạm thêm.', 'err'); }
       Object.assign(cur, fields); cur.hidden1 = false; beep(true);
       say('Mất mạng: đã lưu tạm trên máy, sẽ đồng bộ khi có mạng.', 'ok');

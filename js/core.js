@@ -262,3 +262,26 @@ export function sanitizeXlsxWorksheet(ws) {
   });
   return ws;
 }
+
+/**
+ * Tách hàng đợi offline theo đúng người dùng và sheetId hiện tại (Mục 3).
+ * Không bao giờ tự gửi thẻ của người khác bằng token hiện tại.
+ */
+export function partitionOfflineQueue(queue, curUser, curSheetId) {
+  const list = Array.isArray(queue) ? queue : [];
+  const u = String(curUser || '').trim().toLowerCase();
+  const sid = String(curSheetId || '').trim();
+  const mine = [], others = [], ownerSet = new Set();
+  list.forEach((item, idx) => {
+    const iu = String(item && item.userName || '').trim();
+    const isid = String(item && item.sheetId || '').trim();
+    const sameUser = !iu || (u && iu.toLowerCase() === u);
+    const sameSheet = !isid || (sid && isid === sid);
+    if (sameUser && sameSheet) mine.push({ item, idx });
+    else {
+      others.push({ item, idx });
+      if (iu) ownerSet.add(iu);
+    }
+  });
+  return { mine, others, otherOwners: Array.from(ownerSet) };
+}
