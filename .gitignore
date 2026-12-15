@@ -1,29 +1,25 @@
-# Backend Google Apps Script (chỉ dùng để copy vào Google Sheet)
+# Cấu hình chứa bí mật / ID thật (chỉ commit *.example.js)
+js/config.js
+.clasp.json
+.env
+.env.*
+
+# Backend Apps Script mã nguồn nội bộ (theo dõi backend/appsscript.json)
+backend/Code.gs
 backend_apps_script.txt
 BE.txt
-Code.gs
-appsscript.json
 
-# Cấu hình FE chứa URL/ID thật (chỉ commit js/config.example.js)
-js/config.js
-
-# Backend Node.js nội bộ (không đẩy lên Git / Netlify)
-server/
-
-# Tài liệu Word, ảnh chụp tài liệu, test & script nội bộ
+# Lưu trữ cũ, tài liệu nhị phân & ảnh tài liệu
+_archive/
+docs/_archive/
+docs/images/
 *.docx
 ~$*.docx
-images/
-tests/
-chup_anh.py
-build_v3_docx.py
-build_docs_2_0.py
-CHANGELOG.md
-CHANGES.md
-TEST_REPORT.md
-IMAGES_TODO.md
 
-# File hệ thống & cache
+# Phụ thuộc, cache & file tạm
+node_modules/
 __pycache__/
+*.pyc
+_tmp/
 .DS_Store
 Thumbs.db
