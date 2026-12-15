@@ -20,11 +20,12 @@
 - Rà soát lồng khóa: **0 lệnh gọi khóa lồng nhau** (`acquireScriptLock_` chỉ ở hàm ngoài cùng).
 - Quét chuỗi cấm (`[MỚI]`, `MỚI`, `v3`, `PIN mẫu`, `POSM`, `EDIT_PIN`, `requirePin`): **0 vi phạm**.
 
-## 3. Cần thử trên Sheet thật (không kiểm chứng được ngoài môi trường Google)
+## 3. Kết quả thực tế trên Google Sheet thật
 
-1. **`selfTestTextCells_()` (Chống Formula Injection trên Sheet thật):** Mở Apps Script Editor → chọn `selfTestTextCells_` → bấm **Run** → xác nhận Execution Log báo `ALL PASS` (cả 4 giá trị `=1+1`, `+1`, `-1`, `@x` trên ô `@` và ô `General` đều có `formula=""` và `val` khớp nguyên văn không dư dấu `'`).
-2. **`loadTest_()` (Đo tải 5.000 thẻ trên bản sao tạm):** Chạy `loadTest_()` trong Apps Script Editor để ghi nhận số đo thực tế `readTags`, `buildGroupStatsMap`, `findTag`, `getTagListV2(5000)` và `saveTag` (trung bình / tối đa 20 lần, mục tiêu `< 2.000 ms`).
-3. **Các dịch vụ Google thật:** `LockService`, `CacheService` (throttle `logSecurity_`, giới hạn 1 lượt ghi/vòng cho `COUNTER`, bộ đếm toàn cục 60 lần sai/10 phút), `DriveApp` (`uploadPhoto` xóa ảnh cũ, `getPhoto` kiểm tra thư mục & ≤ 2MB, `runPrintQR_` không giữ khóa khi `UrlFetchApp.fetchAll`), `onEditTags_` khi kỳ khóa (`clearContent` khi `oldValue === undefined` và cảnh báo dán nhiều ô).
+- **`runTests()` trên Apps Script Editor:** **37/37 `[PASS]`** (đã xác nhận thực tế).
+- **`selfTestTextCells()` trên Sheet thật:** **`ALL PASS`** (8/8 trường hợp `=1+1`, `+1`, `-1`, `@x` trên cả ô `'@'` và ô `'General'` đều trả `formula=""`, `val` nguyên văn không dư dấu `'`).
+  - *Ghi nhận thực tế:* trước đó phát hiện khi bỏ dấu `'` cho ô `'@'`, `setValues([['=1+1']])` vẫn chạy công thức (`val="2"`); sau khi sửa `safeText_` luôn thêm tiền tố `'` cho `= + - @ \t \r`, Google Sheets tự xử lý tiền tố chuỗi và đạt `ALL PASS` trên cả 2 loại ô.
+- **Còn tùy chọn chạy thêm trên Sheet thật:** `loadTest()` (đo tải 5.000 thẻ, mục tiêu `saveTag < 2.000 ms`) và kiểm thử thủ công `migrateAllMenu`, `uploadPhoto`/`getPhoto`, `onEditTags_` khi kỳ khóa.
 
 ## 3. Checklist kiểm thử thủ công sau khi Deploy lên Google Apps Script
 
