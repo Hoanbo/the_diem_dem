@@ -1,24 +1,30 @@
-# TEST_REPORT — Kết quả kiểm thử Code.gs & FE (2.0.0)
+# TEST_REPORT — Kết quả kiểm thử Code.gs & FE (2.1.0)
 
-## 1. Kết quả chạy tự động `Code.gs -> runTests_()` (21/21 PASS)
+## 1. Kết quả chạy tự động `backend/Code.gs -> runTests_()` (26/26 PASS)
 
-Đã chạy trực tiếp `runTests_()` trong môi trường Node VM với `crypto` thật mô phỏng `Utilities` (SHA-256, HMAC-SHA256, Base64Url) — có thể chạy y hệt trong Google Apps Script Editor (chọn `runTests_` → bấm **Run**):
+Đã chạy trực tiếp `runTests_()` trong môi trường Node VM với `crypto` thật mô phỏng `Utilities` (SHA-256, HMAC-SHA256, Base64Url) — chạy giống hệt trong Google Apps Script Editor (chọn `runTests_` → bấm **Run**):
 
-- `[PASS]` `normLoc_` chuẩn hóa `R`, dấu gạch dài/ngắn/gạch dưới, khoảng trắng
-- `[PASS]` `normLoc_` giữ nguyên `R` khi không đứng trước số (`RACK/02` → `RACK-02`)
+- `[PASS]` `normLoc_` chuẩn hóa `R`, dấu gạch dài/ngắn/gạch dưới, khoảng trắng (`RACK/02` giữ nguyên `R`)
 - `[PASS]` `toNum_` đọc `"1,200"` thành `1200` và từ chối chuỗi chứa chữ (`"12abc"`)
-- `[PASS]` `safeText_` chặn Formula Injection với `=`, `+`, `-`, `@` và giữ nguyên chữ thường
-- `[PASS]` `evaluateGroupPure_` nhóm 2 thẻ chưa đếm đủ → `Đang đếm dở`, `needs2 = false`
-- `[PASS]` `evaluateGroupPure_` nhóm 2 thẻ tổng `95` vs SUM `100` → `Lệch âm`, `-5`, `needs2 = true`
-- `[PASS]` `signToken_` / `verifyToken_` HMAC-SHA256: hợp lệ, từ chối sai `spreadsheetId`, từ chối sai chữ ký, từ chối hết hạn
+- `[PASS]` `safeText_` chặn Formula Injection (`=`, `+`, `-`, `@`) trên ô thường; **giữ nguyên `"=1+1"` trên ô định dạng `@` (không dư dấu nháy)**
+- `[PASS]` `evaluateGroupPure_` nhóm 2 thẻ chưa đếm đủ → `Chưa đủ thẻ`, `needs2 = false`
+- `[PASS]` `evaluateGroupPure_` nhóm 2 thẻ tổng `95` vs SUM `100` → `Chờ đếm lần 2`, `needs2 = true`
+- `[PASS]` `evaluateGroupPure_` nhóm 2 thẻ mới 1 thẻ có lần 2 → **vẫn `Chờ đếm lần 2` (`needs2 = true`)**
+- `[PASS]` `evaluateGroupPure_` nhóm 2 thẻ đủ lần 2 tổng `100` → `Đã duyệt (tự động)`
+- `[PASS]` `evaluateGroupPure_` nhóm 2 thẻ đủ lần 2 tổng `92` → `Chờ Giám sát duyệt`
+- `[PASS]` `signToken_` / `verifyToken_` HMAC-SHA256: hợp lệ và mang trường `pv`; phát hiện lệch `pv` sau đổi PIN; từ chối sai `spreadsheetId`, sai chữ ký, hết hạn
 - `[PASS]` `historyForRole_`: ẩn `IMPORT` & `qty_system` cho `COUNTER`, che `qty_counted` của người khác bằng `***` khi `needs2 = true`
 - `[PASS]` `isWeakPin_`: chặn `123456`, `000000`, chấp nhận `482915`
-- `[PASS]` `validateQtyInput_`: chấp nhận `1,200`, chặn chữ/phép tính/số âm
+- `[PASS]` `validateQtyInput_`: chấp nhận `"1,200"`, chặn chữ/phép tính/số âm
 
-## 2. Kết quả Unit Test FE (`tests/core.test.mjs`) (9/9 PASS)
+### Phân loại test chạy ngoài vs trong Apps Script
+- **Chạy được ngoài Apps Script (Node VM + `crypto` mock):** Toàn bộ 26 assertion thuần trong `runTests_()` (đã chạy PASS 26/26).
+- **Chỉ chạy được trong Apps Script Editor (cần dịch vụ Google thật):** `loadTest_()` (tạo bản sao tạm 5.000 thẻ giả để đo thời gian `readTags_`, `buildGroupStatsMap_`, `syncGroupValuesForSheet_` rồi tự xóa), kiểm thử `LockService`, `CacheService`, `DriveApp`, `UrlFetchApp.fetchAll`, `onEditTags_`.
 
-- Toàn bộ 9 bài test cho `js/core.js` (kèm mô phỏng tải 10 người dùng đồng thời) đều **PASS** trong `315ms`.
-- Quét chuỗi cấm (`[MỚI]`, `MỚI`, `v3`, `PIN mẫu`, `EDIT_PIN`, `requirePin`): **0 vi phạm**.
+## 2. Kết quả Unit & Contract Test FE (`node --test tests/core.test.mjs tests/contract.test.mjs`) (16/16 PASS)
+
+- Toàn bộ 16 bài test (`core.test.mjs` + `contract.test.mjs`, gồm mô phỏng tải 10 người dùng đồng thời, kiểm tra fixture `COUNTER` không chứa `qty_system`/`variance`/`flag`, kiểm tra `forceOverwrite` chỉ gắn khi `can('approve_diff')`, kiểm tra mọi `run(fn)` tồn tại trong `backend/Code.gs`) đều **PASS** trong `286ms`.
+- Quét chuỗi cấm (`[MỚI]`, `MỚI`, `v3`, `PIN mẫu`, `POSM`, `EDIT_PIN`, `requirePin`) trong `backend/Code.gs` và FE: **0 vi phạm**.
 
 ## 3. Checklist kiểm thử thủ công sau khi Deploy lên Google Apps Script
 

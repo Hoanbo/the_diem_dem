@@ -73,11 +73,14 @@ export const CONFIG = {
 - Chụp bổ sung 5 ảnh mới trong `docs/IMAGES_TODO.md` sau khi triển khai BE `2.0.0`.
 - Cập nhật `js/config.js` trên Netlify (hoặc biến môi trường build) với `API_URL` chính thức.
 
-### Chờ BE (chưa sửa BE trong lượt này)
-- **Nâng `APP_VERSION` ở `backend/Code.gs` lên `'2.1.0'`** (hiện đang là `'2.0.0'`) để khớp với `FE_VERSION = '2.1.0'` và không hiện thông báo `"Tải lại để cập nhật"`.
-- **Mở rộng `ping` ở `backend/Code.gs`** trả thêm `period` và `periodStatus` (hiện `ping` chỉ trả `{ ok, app, version }`) để FE hiển thị mã kỳ/trạng thái ngay cả trước khi đăng nhập.
-- Triển khai `backend/Code.gs` lên Google Apps Script (**Triển khai → Phiên bản mới**) và chạy `ALLOWED_SHEETS` + `Migrate dữ liệu an toàn` để kích hoạt đầy đủ: đăng nhập **Tên + PIN**, token ký **HMAC-SHA256**, `historyForRole_`, `getPhoto` riêng tư và `getDashboardDiffs`.
-- Sau khi toàn bộ môi trường BE đã trả mảng `permissions` lúc đăng nhập, xóa nhánh fallback `hasPermission` (đã đánh dấu `TODO` tại `js/store.js:53`).
+### Trạng thái BE 2.1.0 & Yêu cầu FE tiếp theo
+- **Đã hoàn thành ở `backend/Code.gs` (2.1.0, sẵn sàng triển khai lên bản sao Google Sheet):**
+  - Đã nâng `APP_VERSION = '2.1.0'` và mở rộng `ping()` trả `{ ok, app, version, period, periodStatus }`.
+  - Đã vá đủ A1–A8 (bảo mật PIN/DoS/token `pv`/fail-closed/đếm mù), B1–B4 (máy trạng thái đếm lần 2 theo nhóm), C1–C4 (cache đọc 1 lần/request, ghi nhóm từng đoạn, `TextFinder` cho `History`, `loadTest_`), D1–D6 (khôi phục không khớp invent, `onEditTags_`, `safeText_` theo định dạng `@`, `THEO DỰ ÁN`).
+- **Còn cần đồng bộ nhẹ ở FE sau khi triển khai BE 2.1.0:**
+  - `js/api.js` (`askChangePin`): lưu lại `r.token` trả về từ `changePin()` vào `state.session.token` (do token 2.1.0 kiểm tra `pv` — đổi PIN làm token cũ hết hiệu lực ngay).
+  - `js/views/tag.js` (`save`): nhắc nhập `reason` khi người dùng sửa `qty_counted` của thẻ đã đếm sang một số khác (A6).
+  - Sau khi toàn bộ môi trường BE đã trả mảng `permissions` lúc đăng nhập, xóa nhánh fallback `hasPermission` (đã đánh dấu `TODO` tại `js/store.js:53`).
 
 ---
 

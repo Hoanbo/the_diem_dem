@@ -1,3 +1,76 @@
+# CHANGELOG — Hệ thống Thẻ Kiểm Đếm QR
+
+## Phiên bản 2.1.0 — Nâng cấp Backend `backend/Code.gs` (A1–E1)
+
+### Phần A — Bảo mật (A1–A8)
+
+| Mã | Hiện trạng | Cách sửa | Hàm ảnh hưởng |
+|---|---|---|---|
+| **A1** | `changePin` kiểm tra trùng PIN với tài khoản khác (dễ lộ thông tin PIN người khác) và chưa có giới hạn thử. | Gỡ `isPinDuplicate_` khỏi `changePin` (chỉ còn dùng nội bộ khi cấp PIN ngẫu nhiên trong `addUserMenu` và không báo lý do trùng). Thêm giới hạn thử 5 lần/10 phút theo tài khoản dưới `LockService`. | `changePin`, `addUserMenu` |
+| **A2** | Bộ đếm sai PIN theo tài khoản không nguyên tử; bộ đếm toàn cục gia hạn TTL mỗi lần sai và có thể gây DoS khóa tài khoản hợp lệ. | Đọc/ghi bộ đếm sai theo tài khoản bên trong `acquireScriptLock_`. Bộ đếm toàn cục dùng **cửa sổ cố định** (chỉ đặt TTL khi khởi tạo, không gia hạn), ghi `Nhật ký bảo mật` khi vượt ngưỡng và không chặn tài khoản đang đăng nhập hợp lệ. | `login`, `acquireScriptLock_` |
+| **A3** | Đổi hoặc đặt lại PIN không vô hiệu hóa token cũ đã cấp. | Thêm trường `pv` (8 ký tự cuối hash PIN hiện tại) vào payload HMAC token; `tokenUser_` kiểm tra khớp `pv` hằng thời gian (`constTimeEq_`). `changePin` cấp lại `token` có `pv` hiện hành. Không thêm `fn = logout` vì token stateless đã bị vô hiệu khi đổi/đặt lại PIN hoặc hết hạn TTL. | `signToken_`, `tokenUser_`, `login`, `changePin` |
+| **A4** | `getOrCreatePropSecret_` có thể tạo ngầm secret ngay trong `doPost`. | Tạo `PIN_PEPPER` và `TOKEN_HMAC_SECRET` một lần duy nhất dưới `LockService` trong `ensureSecrets_()` (gọi từ `setup()` / `migrateAllMenu()`). Trong `doPost`, chỉ gọi `getSecretStrict_()` — nếu thiếu thì báo lỗi rõ `"chưa khởi tạo, chạy Migrate"`. | `ensureSecrets_`, `getSecretStrict_`, `setup`, `migrateAllMenu` |
+| **A5** | Khi không lấy được email trong `requireMenuRole_`, menu quản trị vẫn mở. | **Fail-closed:** nếu sheet `Người dùng` đã có ít nhất 1 tài khoản `ADMIN` đang hoạt động gắn email, mà `Session.getActiveUser().getEmail()` rỗng hoặc không khớp `ADMIN` → **CHẶN**. Nếu chưa có `ADMIN` nào gắn email, giữ tương thích và cảnh báo rõ trong `systemCheckMenu()`. Thêm hàm khẩn cấp `emergencyResetAdminEmail_(email)` chạy từ Editor có ghi `Nhật ký bảo mật`. | `requireMenuRole_`, `systemCheckMenu`, `emergencyResetAdminEmail_` |
+| **A6** | `saveTag` chỉ coi xóa trắng `qty_counted` là `ĐẾM LẠI`, cho phép sửa trực tiếp sang số khác mà không cần lý do/quyền. | Mọi thay đổi `qty_counted` từ đã có số sang giá trị khác (hoặc xóa trắng) đều bị server coi là `ĐẾM LẠI`: bắt buộc `reason`, chỉ `count1_by` (fallback `updated_by`) hoặc vai trò có quyền `recount_any` được phép; còn lại từ chối và ghi `Nhật ký bảo mật`. | `saveTag` |
+| **A7** | `approveDiff` chưa chặn thẻ chưa đếm; `reprintTag` chưa giới hạn độ dài lý do; lỗi `waitLock` trả tiếng Anh thô. | `approveDiff` yêu cầu `toNum_(qty_counted) !== null`; `reprintTag` giới hạn lý do 300 ký tự; bọc `LockService.waitLock` qua `acquireScriptLock_()` trả thông báo tiếng Việt thân thiện. | `approveDiff`, `reprintTag`, `acquireScriptLock_` |
+| **A8** | `lookupItem`, `getTag`, `getTagListV2_` có thể để lộ `out_of_invent`, `exact`, `locations` cho vai trò không có `view_system`. | Khi `blind_()` (không có `view_system`): `clean_` và `getTagListV2_` ẩn `out_of_invent`; `lookupItem` chỉ trả `{ found, name, others }` (ẩn `exact`, `qty`, `locations`, `total`; trong `others` ẩn `qty`/`counted`). | `clean_`, `getTagListV2_`, `lookupItem` |
+
+### Phần B — Máy trạng thái Đếm lần 2 theo NHÓM (B1–B4)
+
+| Mã | Hiện trạng | Cách sửa | Hàm ảnh hưởng |
+|---|---|---|---|
+| **B1** | `needs2` và kiểm tra lần 2 còn rời rạc giữa thẻ lẻ và nhóm. | Hợp nhất máy trạng thái cấp nhóm vào hàm thuần `evaluateGroupPure_`: `Chưa kiểm` → `Chưa đủ thẻ` → `Đủ thẻ trong ngưỡng` / `Chờ đếm lần 2` (yêu cầu **mọi thẻ trong nhóm** đều có `qty_count2`) → đủ lần 2 so tổng `(qty_count2 ?? qty_counted)` với SUM nhóm: trong ngưỡng → `Đã duyệt (tự động)`, ngoài ngưỡng → `Chờ Giám sát duyệt` → `Đã duyệt` / `Điều chỉnh`. | `evaluateGroupPure_`, `count2StateOf_` |
+| **B2** | `saveCount2` không kiểm tra trạng thái nhóm và chỉ cập nhật từng thẻ riêng lẻ. | `saveCount2` chỉ nhận khi nhóm ở trạng thái `Chờ đếm lần 2` (Giám sát có thể ghi đè kèm lý do); chặn trùng người theo `count1_by`; `accept` chỉ hợp lệ khi `Chờ Giám sát duyệt`; tự động cập nhật đồng loạt các thẻ cùng nhóm khi sang `Đã duyệt (tự động)` hoặc `Đã duyệt`. | `saveCount2` |
+| **B3** | Các hàm danh sách, Dashboard và khóa kỳ tính trạng thái lệch nhau. | `clean_`, `getTagListV2_`, `getDashboard`, `lockPeriodMenu` dùng chung `buildGroupStatsMap_` + `evaluateGroupPure_`. Bổ sung unit test nhóm 2 thẻ có 1 thẻ đếm lần 2 → thẻ còn lại vẫn `Chờ đếm lần 2`. | `clean_`, `getTagListV2_`, `getDashboard`, `lockPeriodMenu`, `runTests_` |
+| **B4** | Nhóm 1 thẻ trước đây còn phụ thuộc công thức trên Sheet. | `clean_` luôn lấy `variance` và `status` từ `evaluateGroupPure_` cho mọi thẻ (kể cả nhóm 1 thẻ). Công thức trên Sheet chỉ giữ để người dùng quan sát trực tiếp trong Sheet. | `clean_` |
+
+### Phần C — Hiệu năng & Hạn mức (C1–C4)
+
+| Mã | Hiện trạng | Cách sửa | Hàm ảnh hưởng |
+|---|---|---|---|
+| **C1** | Một request có thể đọc sheet thẻ của dự án nhiều lần. | Thêm bộ nhớ đệm trong phiên thực thi `TAGS_MEM_CACHE_` cho `readTags_(proj)` (xóa cache khi ghi để bảo đảm nhất quán), đảm bảo tối đa 1 lần đọc/dự án/request. | `readTags_`, `invalidateTagsCache_`, `saveTag` |
+| **C2** | `syncGroupValuesForSheet_` ghi lại toàn bộ 3 cột nhóm cho mọi dòng trong sheet. | Nhận tập `affectedKeys` và chỉ ghi các đoạn dòng liên tiếp thuộc nhóm bị ảnh hưởng. | `syncGroupValuesForSheet_` |
+| **C3** | `getHistory_` đọc từng khối 500 dòng từ cuối lên. | Dùng `TextFinder` trên cột B (`Mã thẻ`), lấy `N` vị trí cuối rồi đọc trực tiếp từng dòng khớp. | `getHistory_` |
+| **C4** | Chưa có công cụ đo thời gian và thử tải 5.000 thẻ. | Thêm khóa cấu hình `debug` (`Có`/`Không`) và `perfLog_()` đo ms cho `getTag`, `saveTag`, `getTagListV2_`. Thêm hàm `loadTest_()` tạo bản sao tạm 5.000 thẻ giả để đo tốc độ rồi tự xóa. | `perfLog_`, `getTag`, `saveTag`, `getTagListV2_`, `loadTest_` |
+
+### Phần D & E — Hồi quy, Dọn dẹp & QR (D1–D6, E1)
+
+| Mã | Hiện trạng | Cách sửa | Hàm ảnh hưởng |
+|---|---|---|---|
+| **D1** | `importFromPivot` bỏ qua danh sách `"Không khớp invent"`. | Khôi phục danh sách `"Không khớp invent"` (tối đa 30 mã kèm tổng số) trong thông báo kết quả. | `importFromPivot` |
+| **D2** | `onEditTags_` khi sửa tay `qty_counted` chưa điền lại các cột phụ thuộc và cột nhóm. | Khi sửa tay `qty_counted` (kỳ đang mở), tự điền `last_count_date`, `sum_locked_at`, `loc_counted`, `count1_by` (nếu trống) và gọi `syncGroupValuesForSheet_` cho nhóm bị ảnh hưởng. | `onEditTags_` |
+| **D3** | `safeText_` luôn thêm dấu `'` gây dư dấu nháy trên ô đã định dạng văn bản `@`. | `safeText_(v, isPlainTextCol)`: bỏ qua tiền tố `'` khi ô đích đã có định dạng `@` (kiểm tra `getNumberFormat()` trong `saveTag`); vẫn áp dụng cho ô không phải `@` và dữ liệu xuất. Có test round-trip `"=1+1"`. | `safeText_`, `saveTag`, `runTests_` |
+| **D4** | `ping` chưa trả `period`/`periodStatus`; rà soát chuỗi `"POSM"`. | `ping` trả `{ ok, app, version: APP_VERSION, period, periodStatus }`. Đã quét toàn bộ `Code.gs`: không còn chuỗi `"POSM"` hay `"PIN mẫu"`. | `ping` |
+| **D5** | `buildDashboard` thiếu bảng `THEO DỰ ÁN` và dòng `Thiếu SL hệ thống`. | Khôi phục bảng `THEO DỰ ÁN` và chỉ số `Thiếu SL hệ thống` trên sheet `Tổng quan`. | `buildDashboard` |
+| **D6** | Chưa có tài liệu quy trình xử lý khi mất `PIN_PEPPER`. | **Quy trình sao lưu / khôi phục `PIN_PEPPER`:** `PIN_PEPPER` và `TOKEN_HMAC_SECRET` nằm trong `ScriptProperties` (không lưu trong Sheet). Quản trị cần sao lưu giá trị `PIN_PEPPER` vào kho mật khẩu nội bộ ngay sau lần chạy `Migrate` đầu tiên. **Nếu mất `PIN_PEPPER`:** toàn bộ hash PIN cũ không còn khớp — khắc phục bằng cách chạy lại `Migrate` để sinh pepper dự phòng rồi dùng menu `Thẻ kiểm đếm → Quản trị → ➕ Thêm / đặt lại PIN` cấp lại PIN mới cho từng người dùng (token cũ cũng tự vô hiệu). | Tài liệu vận hành (`CHANGELOG.md`) |
+| **E1** | Yêu cầu sinh QR nội bộ không phụ thuộc dịch vụ ngoài. | **Giải trình kỹ thuật:** Google Sheets `=IMAGE()` không hỗ trợ `data:` URI trong công thức ô, còn Apps Script không có bộ mã hóa PNG chuẩn sẵn (việc nhúng cả QR encoder + zlib/deflate + CRC32 PNG bằng JS thuần làm phình mã và dễ vượt giới hạn thời gian). Vì vậy giữ `qr_mode = drive_cache` làm mặc định (gọi `UrlFetchApp.fetchAll` theo lô 20 **chỉ 1 lần** khi tạo thẻ, lưu vĩnh viễn ảnh PNG trong thư mục Drive riêng `Kiểm đếm - Ảnh QR - <sid8>`), kèm dự phòng `qr_mode = external` (`qrserver`) cấu hình qua sheet `Cấu hình`. | `runPrintQR_`, `qrFolderForSpreadsheet_` |
+
+### Yêu cầu FE (cho lượt cập nhật FE tiếp theo)
+
+| Mức độ | File FE | Thay đổi cần làm | Lý do |
+|---|---|---|---|
+| **Cao** | `js/api.js` (`askChangePin`) | Khi `run('changePin', oldPin, newPin)` trả `r.token`, cập nhật ngay `state.session.token = r.token` và lưu lại phiên. | Từ 2.1.0 (A3), đổi PIN đổi `pv` nên token cũ lập tức vô hiệu; nếu FE không lưu `r.token` thì request ngay sau đó sẽ bị đẩy về màn hình đăng nhập. |
+| **Cao** | `js/views/tag.js` (`save`) | Khi thẻ đã có `qty_counted` và người dùng sửa sang giá trị khác, yêu cầu nhập lý do (`reason`) trước khi gọi `saveTag`. | Từ 2.1.0 (A6), BE từ chối đổi số đã đếm nếu thiếu `reason` hoặc không phải `count1_by`/`recount_any`. |
+| **Trung bình** | `js/views/tag.js`, `js/views/list.js` | Tận dụng `tag.count2_state` / `tag.group_needs2` trả trực tiếp từ `clean_` để hiển thị chính xác trạng thái nhóm nhiều thẻ. | Đồng bộ máy trạng thái nhóm (B1–B4). |
+| **Thấp** | `js/api.js` (`checkPing`) | Đọc thêm `r.period` và `r.periodStatus` từ `ping()` (FE 2.1.0 đã có sẵn nhánh hỗ trợ). | Hiển thị trạng thái kỳ kiểm kê ngay trước khi đăng nhập (D4). |
+
+### Hướng dẫn Migrate & Triển khai trên BẢN SAO trước (kèm kế hoạch quay lui)
+
+1. **Tạo bản sao thử nghiệm:** Trong Google Drive, chọn **Tệp → Tạo bản sao** file Google Sheet hiện hành (đặt tên `[TEST 2.1.0] ...`).
+2. **Cập nhật mã trên bản sao:** Mở **Tiện ích mở rộng → Apps Script**, dán toàn bộ `backend/Code.gs` (2.1.0) và `backend/appsscript.json` (`timeZone: "Asia/Ho_Chi_Minh"`).
+3. **Chạy kiểm thử tự động trong Editor:** Chọn hàm `runTests_` → bấm **Chạy (Run)** → xác nhận 26/26 `[PASS]` trong Execution Log. (Tùy chọn: chạy `loadTest_()` trên bản sao để đo tốc độ 5.000 thẻ.)
+4. **Migrate & Đăng ký:** Tải lại Google Sheet bản sao → mở menu **Thẻ kiểm đếm 📱 → ⚙️ Bảo trì & Quản trị**:
+   - Chạy **🔐 Đăng ký file vào ALLOWED_SHEETS**.
+   - Chạy **📦 Chạy Migrate dữ liệu an toàn** (idempotent: tự sao lưu Drive, khởi tạo `PIN_PEPPER`/`TOKEN_HMAC_SECRET`, dọn `TOK_*`, thêm cột `Kỳ` vào `History`, đặt định dạng `@`).
+   - Sao lưu giá trị `PIN_PEPPER` từ **Cài đặt dự án → Thuộc tính tập lệnh** vào kho mật khẩu nội bộ.
+5. **Triển khai Web App:** Chọn **Triển khai → Quản lý các bản triển khai → Chỉnh sửa → Phiên bản mới → Triển khai**.
+6. **Áp dụng lên bản chính thức:** Chỉ thực hiện sau khi kiểm thử thành công trên bản sao (đăng nhập 3 vai trò, đổi PIN, đếm nhóm 2 thẻ, khóa kỳ).
+7. **Kế hoạch quay lui (Rollback):**
+   - Trong Apps Script: **Triển khai → Quản lý các bản triển khai → chọn lại phiên bản triển khai cũ** (không đổi URL Web App).
+   - Nếu cần khôi phục dữ liệu Sheet: mở bản sao lưu tự động do `Migrate` / `Khóa kỳ` tạo trong Google Drive. **Không xóa `ScriptProperties`** khi quay lui để tránh mất `PIN_PEPPER`.
+
+---
+
 # CHANGES — Rà soát và vá bảo mật Code.gs & FE (2.0.0)
 
 ## Phần A — Lỗi nghiêm trọng
