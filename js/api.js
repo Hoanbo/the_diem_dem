@@ -1,4 +1,5 @@
 import { API_URL, FE_VERSION, CONFIG, ROLE_LABELS, $, LS, state, isBoss, can, cacheKey, clearUserCache, partitionOfflineQueue, getQ, setQ, say, beep } from './store.js';
+import { compareMajorMinor } from './core.js';
 
 const READ = ['getTag', 'getTagList', 'getProjectList', 'lookupItem', 'codeLocations', 'getLocations'];
 
@@ -29,8 +30,29 @@ export function checkVersionSync(beVersion) {
   if (!beVersion) return;
   state.serverVersion = String(beVersion);
   applyRole();
-  if (state.serverVersion !== FE_VERSION) {
-    say(`Phiên bản máy chủ (${state.serverVersion}) khác ứng dụng (${FE_VERSION}). Tải lại để cập nhật.`, 'err');
+  const cmp = compareMajorMinor(state.serverVersion, FE_VERSION);
+  if (cmp === 'patch') {
+    console.info(`[version] Khác patch: BE=${state.serverVersion}, FE=${FE_VERSION} (không cần tải lại).`);
+    return;
+  }
+  if (cmp === 'major_minor') {
+    const reloadKey = 'reloaded_for_ver';
+    const already = sessionStorage.getItem(reloadKey);
+    if (already !== state.serverVersion) {
+      sessionStorage.setItem(reloadKey, state.serverVersion);
+      say(`Phiên bản máy chủ (${state.serverVersion}) khác ứng dụng (${FE_VERSION}). Đang xóa cache và tải lại...`, 'info');
+      (async () => {
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+        } catch (e) {}
+        location.reload();
+      })();
+    } else {
+      say(`Phiên bản máy chủ (${state.serverVersion}) khác ứng dụng (${FE_VERSION}). Vui lòng tải lại trang để cập nhật.`, 'err');
+    }
   }
 }
 
@@ -64,7 +86,12 @@ export function askChangePin(oldPinPrefill = '') {
       if (n1 !== n2) { $('cpErr').textContent = 'Nhập lại mã PIN mới chưa khớp.'; return; }
       try {
         const r = await run('changePin', o, n1);
-        if (state.session) { state.session.mustChangePin = false; LS.set('session', state.session); }
+        if (state.session) {
+          if (r && r.token) state.session.token = r.token;
+          if (r && Array.isArray(r.permissions)) state.session.permissions = r.permissions;
+          state.session.mustChangePin = false;
+          LS.set('session', state.session);
+        }
         box.style.display = 'none';
         say('Đổi mã PIN thành công.', 'ok');
         res(true);
@@ -126,48 +153,56 @@ export function askLogin() {
 export const ensureLogin = async () => (state.session ? true : askLogin());
 
 export async function run(fn, ...args) {
-  const body = { fn, args, token: state.session ? state.session.token : '', device: state.device };
-  if (state.sheetId) body.sheetId = state.sheetId;
-  const ck = cacheKey(fn, args);
-  let data;
-  try {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(body)
-    });
-    if (!res.ok) throw new TypeError('HTTP ' + res.status);
-    data = await res.json();
-  } catch (e) {
-    if (e instanceof TypeError) {
-      if (READ.includes(fn)) {
-        const c = LS.get(ck, null);
-        if (c !== null) { setOffline(true); return c; }
+  const MAX_BUSY_RETRIES = 2;
+  for (let attempt = 0; attempt <= MAX_BUSY_RETRIES; attempt++) {
+    const body = { fn, args, token: state.session ? state.session.token : '', device: state.device };
+    if (state.sheetId) body.sheetId = state.sheetId;
+    const ck = cacheKey(fn, args);
+    let data;
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new TypeError('HTTP ' + res.status);
+      data = await res.json();
+    } catch (e) {
+      if (e instanceof TypeError) {
+        if (READ.includes(fn)) {
+          const c = LS.get(ck, null);
+          if (c !== null) { setOffline(true); return c; }
+        }
+        setOffline(true);
+        const er = new Error('Không có mạng.');
+        er.offline = true;
+        throw er;
       }
-      setOffline(true);
-      const er = new Error('Không có mạng.');
-      er.offline = true;
+      throw e;
+    }
+    setOffline(false);
+    // Tự thử lại có giới hạn (tối đa 2 lần) khi BE báo "Hệ thống đang bận"
+    if (data.error && String(data.error).includes('Hệ thống đang bận') && attempt < MAX_BUSY_RETRIES) {
+      await new Promise(r => setTimeout(r, 700 * (attempt + 1) + Math.floor(Math.random() * 250)));
+      continue;
+    }
+    if (data.mustChangePin) {
+      await askChangePin();
+      return run(fn, ...args);
+    }
+    if (data.needLogin) {
+      clearUserCache();
+      state.session = null;
+      LS.set('session', null);
+      applyRole();
+      const er = new Error(data.error);
+      er.needLogin = true;
       throw er;
     }
-    throw e;
+    if (data.error) throw new Error(data.error);
+    if (READ.includes(fn)) LS.set(ck, data.result);
+    return data.result;
   }
-  setOffline(false);
-  if (data.mustChangePin) {
-    await askChangePin();
-    return run(fn, ...args);
-  }
-  if (data.needLogin) {
-    clearUserCache();
-    state.session = null;
-    LS.set('session', null);
-    applyRole();
-    const er = new Error(data.error);
-    er.needLogin = true;
-    throw er;
-  }
-  if (data.error) throw new Error(data.error);
-  if (READ.includes(fn)) LS.set(ck, data.result);
-  return data.result;
 }
 
 let syncing = false;

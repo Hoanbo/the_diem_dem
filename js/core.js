@@ -285,3 +285,17 @@ export function partitionOfflineQueue(queue, curUser, curSheetId) {
   });
   return { mine, others, otherOwners: Array.from(ownerSet) };
 }
+
+/**
+ * So sánh 2 chuỗi semver (VD: '2.1.2' vs '2.1.1'):
+ * - 'same': trùng hoàn toàn
+ * - 'patch': cùng major.minor, chỉ khác patch (FE chỉ ghi log, không ép tải lại)
+ * - 'major_minor': khác major hoặc minor (cần tải lại để cập nhật)
+ */
+export function compareMajorMinor(a, b) {
+  const pa = String(a || '').trim().split('.').map(x => parseInt(x, 10) || 0);
+  const pb = String(b || '').trim().split('.').map(x => parseInt(x, 10) || 0);
+  if (pa[0] !== pb[0] || pa[1] !== pb[1]) return 'major_minor';
+  if ((pa[2] || 0) !== (pb[2] || 0)) return 'patch';
+  return 'same';
+}
