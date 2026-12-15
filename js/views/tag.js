@@ -49,7 +49,13 @@ function renderBanners(tag) {
   if (tag.flag && isCounted(tag) && isBoss())
     b.push(`<div class="banner">⚠ ${esc(tag.flag)}: SUM đã chốt = ${esc(tag.qty_system)}, invent hiện tại = ${esc(tag.qty_invent)}. Chấp nhận số đã chốt hoặc bấm "Đếm lại".</div>`);
   if (isLocked(tag)) b.push(`<div class="banner lock">🔒 SUM đã chốt lúc ${esc(tag.sum_locked_at)}. Invent đổi sau đó sẽ không ghi đè.</div>`);
-  if (tag.needs2) b.push('<div class="banner">Số đếm lệch vượt ngưỡng cho phép: cần một người khác đếm lần 2.</div>');
+  if (tag.needsRecount || tag.needs2) {
+    b.push(isBoss()
+      ? `<div class="banner">${esc(tag.count2_state || 'Chờ đếm lần 2')}: cần người khác đếm lần 2.</div>`
+      : '<div class="banner">Thẻ này cần đếm lại độc lập (không hiển thị số lần 1).</div>');
+  } else if (isBoss() && tag.count2_state) {
+    b.push(`<div class="banner">Trạng thái nhóm: <b>${esc(tag.count2_state)}</b></div>`);
+  }
   $('banners').innerHTML = b.join('');
 }
 
@@ -57,9 +63,10 @@ export function applyMode() {
   const cur = state.cur;
   if (!cur) return;
   const boss = isBoss(), periodLocked = isPeriodLocked();
-  const re2 = !boss && !!cur.needs2, has2 = cur.qty_count2 !== '' && cur.qty_count2 != null;
-  const isOwn = state.session && String(cur.count1_by || cur.updated_by || '').trim() === state.session.name;
-  const lockedBy2 = !can('approve_count2') && (!!cur.needs2 || cur.count2_state === 'Chờ Giám sát duyệt' || has2 || !!cur.approval_status);
+  const need2 = !!(cur.needsRecount || cur.needs2);
+  const re2 = !boss && need2, has2 = cur.qty_count2 !== '' && cur.qty_count2 != null;
+  const isOwn = state.session && String(cur.count1_by || '').trim() === state.session.name;
+  const lockedBy2 = !can('approve_count2') && (need2 || cur.count2_state === 'Chờ Giám sát duyệt' || has2 || !!cur.approval_status);
   $('main').disabled = periodLocked || re2 || lockedBy2;
   $('stickyBar').style.display = (state.tagId && !periodLocked && !re2 && !lockedBy2) ? 'flex' : 'none';
   if ($('photoIn')) $('photoIn').disabled = periodLocked;
@@ -83,9 +90,14 @@ export function applyMode() {
     : 'Đếm độc lập, không xem số lần 1. Người đếm lần 1 không được tự đếm lần 2.';
   if ($('approveCard')) {
     $('approveCard').style.display = (!periodLocked && can('approve_diff') && isCounted(cur)) ? '' : 'none';
+    if ($('approveStatus') && $('approveAdjQty')) {
+      const toggleAdj = () => { $('approveAdjQty').style.display = $('approveStatus').value === 'Điều chỉnh' ? '' : 'none'; };
+      $('approveStatus').onchange = toggleAdj;
+      toggleAdj();
+    }
     if ($('approveInfo')) {
       $('approveInfo').textContent = cur.approval_status
-        ? `Hiện tại: ${cur.approval_status}${cur.approved_by ? ' (' + cur.approved_by + ')' : ''}${cur.approval_reason ? ' — ' + cur.approval_reason : ''}`
+        ? `Hiện tại: ${cur.approval_status}${cur.adjusted_qty !== '' && cur.adjusted_qty != null ? ' (SL: ' + cur.adjusted_qty + ')' : ''}${cur.approved_by ? ' (' + cur.approved_by + ')' : ''}${cur.approval_reason ? ' — ' + cur.approval_reason : ''}`
         : 'Chọn trạng thái duyệt và nhập lý do bắt buộc.';
     }
   }
@@ -199,13 +211,19 @@ export async function lookup() {
     if (!$('item_name').value || (r.name && $('item_name').value !== r.name && confirm('Thay tên SP bằng: ' + r.name + '?'))) $('item_name').value = r.name;
     const keepLocked = isLocked(cur) && cur && normLoc(cur.location) === normLoc($('location').value) && String(cur.item_code || '').trim() === code;
     const boss = isBoss();
-    if (r.exact) {
-      if (!keepLocked && boss) $('qty_system').value = r.qty;
-      $('lookupInfo').textContent = !boss ? 'Khớp vị trí.' : keepLocked ? `Khớp vị trí. SUM đã chốt giữ nguyên (invent hiện tại: ${r.qty}).` : `Khớp vị trí: SL hệ thống = ${r.qty}`;
+    const n = (r.others || []).length;
+    if (!boss) {
+      $('lookupInfo').textContent = n > 1
+        ? `Tìm thấy mã hàng (có ở ${n} vị trí). Chọn đúng vị trí bên dưới.`
+        : 'Đã tìm thấy mã hàng.';
+    } else if (r.exact) {
+      if (!keepLocked) $('qty_system').value = r.qty;
+      $('lookupInfo').textContent = keepLocked ? `Khớp vị trí. SUM đã chốt giữ nguyên (invent hiện tại: ${r.qty}).` : `Khớp vị trí: SL hệ thống = ${r.qty}`;
     } else {
-      const n = (r.others || []).length;
-      $('lookupInfo').textContent = n > 1 ? `Mã này có ở ${n} vị trí. Chọn đúng vị trí bên dưới.` : `Có ở: ${r.locations}. Nhập đúng vị trí để tiếp tục.`;
-      if (!keepLocked && boss) $('qty_system').value = r.qty;
+      $('lookupInfo').textContent = n > 1
+        ? `Mã này có ở ${n} vị trí. Chọn đúng vị trí bên dưới.`
+        : (r.locations ? `Có ở: ${r.locations}. Nhập đúng vị trí để tiếp tục.` : 'Chọn đúng vị trí bên dưới.');
+      if (!keepLocked && r.qty !== undefined) $('qty_system').value = r.qty;
     }
     renderOthers(r.others || []); updateVariance();
   } catch (e) { $('lookupInfo').textContent = 'Lỗi tra cứu: ' + (e.message || e); }
@@ -250,7 +268,8 @@ export async function doSave(fields, action, forceNext, reason) {
     }
     else if (!r.ok) { beep(false); say(r.error || 'Lỗi không rõ', 'err'); }
     else {
-      beep(true); fill(r.tag); renderHistory(r.history); say(r.nochange ? 'Không thay đổi.' : 'Đã lưu.', 'ok');
+      beep(true); fill(r.tag); renderHistory(r.history);
+      say(r.message || (r.nochange ? 'Không thay đổi.' : 'Đã lưu.'), 'ok');
       if ((forceNext || ($('quick').checked && fields.qty_counted !== '')) && action !== 'GỠ THẺ') { setTimeout(goNext, 350); return; }
     }
     loadOthers();
@@ -283,7 +302,17 @@ export function save(forceNext) {
   const cur = state.cur, fields = formFields(), v = evalQty(fields.qty_counted);
   if (v === null) { beep(false); return say('Số lượng thực tế không hợp lệ.', 'err'); }
   fields.qty_counted = v === '' ? '' : String(v);
-  if (cur && cur.item_code && cur.location && fields.location && normLoc(fields.location) !== normLoc(cur.location)) {
+  const wasCounted = isCounted(cur);
+  const cntChanged = cur && String(cur.qty_counted ?? '') !== String(fields.qty_counted);
+  const codeChanged = cur && String(cur.item_code || '').trim() !== String(fields.item_code || '').trim();
+  const locChanged = cur && normLoc(cur.location) !== normLoc(fields.location);
+  if (wasCounted && (cntChanged || codeChanged || locChanged)) {
+    const reason = prompt('Thay đổi số lượng / mã hàng / vị trí trên thẻ đã đếm yêu cầu nhập lý do (bắt buộc):', '');
+    if (reason === null) return;
+    if (!reason.trim()) return say('Bắt buộc nhập lý do khi sửa thẻ đã đếm.', 'err');
+    return doSave(fields, 'ĐẾM LẠI', forceNext, reason.trim());
+  }
+  if (cur && cur.item_code && cur.location && fields.location && locChanged) {
     if (!confirm(`Pallet này trước ở ${cur.location}, bạn đang ở ${fields.location}. Xác nhận chuyển?`)) return;
     return doSave(fields, 'CHUYỂN VỊ TRÍ', forceNext);
   }
@@ -303,7 +332,7 @@ export async function saveC2(accept) {
   try {
     const r = await run('saveCount2', { tagId: state.tagId, value: v, accept, reason });
     fill(r.tag, state.cur && state.cur.projectLabel); renderHistory(r.history); $('c2q').value = '';
-    beep(true); say(accept ? 'Đã chấp nhận số đếm lần 2.' : 'Đã lưu số đếm lần 2.', 'ok');
+    beep(true); say(r.message || (accept ? 'Đã chấp nhận số đếm lần 2.' : 'Đã lưu số đếm lần 2.'), 'ok');
   } catch (e) { beep(false); say(e.message || e, 'err'); }
 }
 
@@ -312,10 +341,18 @@ export async function doApproveDiff() {
   const status = $('approveStatus') ? $('approveStatus').value : 'Đã duyệt';
   const reason = $('approveReason') ? $('approveReason').value.trim() : '';
   if (!reason) return say('Bắt buộc nhập lý do khi duyệt / điều chỉnh.', 'err');
+  const payload = { tagId: state.tagId, status, reason };
+  if (status === 'Điều chỉnh') {
+    const adjRaw = $('approveAdjQty') ? $('approveAdjQty').value.trim() : '';
+    const adjVal = evalQty(adjRaw);
+    if (adjVal === '' || adjVal === null) return say('Trạng thái Điều chỉnh bắt buộc nhập số lượng điều chỉnh hợp lệ.', 'err');
+    payload.adjusted_qty = adjVal;
+  }
   try {
-    const r = await run('approveDiff', { tagId: state.tagId, status, reason });
+    const r = await run('approveDiff', payload);
     fill(r.tag, state.cur && state.cur.projectLabel); renderHistory(r.history);
     if ($('approveReason')) $('approveReason').value = '';
+    if ($('approveAdjQty')) $('approveAdjQty').value = '';
     beep(true); say('Đã lưu trạng thái duyệt: ' + status + '.', 'ok');
   } catch (e) { beep(false); say(e.message || e, 'err'); }
 }

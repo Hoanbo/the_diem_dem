@@ -27,15 +27,15 @@ function loadXlsx() {
 
 async function exportExcel(rows) {
   const fname = 'chenh-lech-' + (dashState.proj === 'ALL' ? '' : dashState.proj + '-') + localToday();
-  const headers = ['Dự án', 'Mã SP', 'Tên sản phẩm', 'Vị trí', 'SUM chốt', 'Đã đếm', 'Chênh lệch', 'Trạng thái'];
+  const headers = ['Dự án', 'Mã SP', 'Tên sản phẩm', 'Vị trí', 'SUM chốt', 'Đã đếm', 'Chênh lệch', 'Trạng thái', 'Trạng thái duyệt'];
   const aoa = [headers].concat(rows.map(r => [
     String(r.proj ?? ''), String(r.code ?? ''), String(r.desc ?? ''), String(r.loc ?? ''),
-    Number(r.sys) || 0, Number(r.counted) || 0, Number(r.variance) || 0, String(r.status ?? '')
+    Number(r.sys) || 0, Number(r.counted) || 0, Number(r.variance) || 0, String(r.status ?? ''), String(r.approvalStatus ?? '')
   ]));
   try {
     const XLSX = await loadXlsx();
     const ws = sanitizeXlsxWorksheet(XLSX.utils.aoa_to_sheet(aoa));
-    ws['!cols'] = [{ wch: 10 }, { wch: 14 }, { wch: 38 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 15 }];
+    ws['!cols'] = [{ wch: 10 }, { wch: 14 }, { wch: 38 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 20 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'ChenhLech');
     XLSX.writeFile(wb, fname + '.xlsx');
@@ -52,10 +52,11 @@ async function exportExcel(rows) {
 }
 
 function donutSvg(g) {
-  const sum6 = (g.OK || 0) + (g.POS || 0) + (g.NEG || 0) + (g.PARTIAL || 0) + (g.NOSYS || 0) + (g.NONE || 0);
-  const untagged = Math.max(0, (g.total || 0) - sum6);
+  const sum7 = (g.OK || 0) + (g.AUTO_OK || 0) + (g.POS || 0) + (g.NEG || 0) + (g.PARTIAL || 0) + (g.NOSYS || 0) + (g.NONE || 0);
+  const untagged = Math.max(0, (g.total || 0) - sum7);
   const segs = [
     { k: 'OK', lbl: 'Khớp (OK)', v: g.OK || 0, c: '#1a7f45' },
+    { k: 'AUTO_OK', lbl: 'Lệch trong ngưỡng', v: g.AUTO_OK || 0, c: '#10b981' },
     { k: 'POS', lbl: 'Lệch dương (+)', v: g.POS || 0, c: '#0b6bcb' },
     { k: 'NEG', lbl: 'Lệch âm (-)', v: g.NEG || 0, c: '#c62828' },
     { k: 'PARTIAL', lbl: 'Đang đếm dở', v: g.PARTIAL || 0, c: '#eab308' },
@@ -185,8 +186,9 @@ export function renderDash() {
   if (!dashState.data) return;
   const d = dashState.data, g = d.groups;
   const cntPct = d.assigned ? Math.round(d.counted * 1000 / d.assigned) / 10 : 0;
-  const settled = (g.OK || 0) + (g.POS || 0) + (g.NEG || 0) + (g.NOSYS || 0);
-  const okPct = g.total ? Math.round((g.OK || 0) * 100 / Math.max(1, settled)) : 0;
+  const settled = (g.OK || 0) + (g.AUTO_OK || 0) + (g.POS || 0) + (g.NEG || 0) + (g.NOSYS || 0);
+  const okTotal = (g.OK || 0) + (g.AUTO_OK || 0);
+  const okPct = g.total ? Math.round(okTotal * 100 / Math.max(1, settled)) : 0;
   const df = renderDiffs(d);
   const projBars = d.projects.map(p => {
     const pct = p.assigned ? Math.round(p.counted * 100 / p.assigned) : 0;
