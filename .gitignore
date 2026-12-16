@@ -9,10 +9,12 @@ backend/Code.gs
 backend_apps_script.txt
 BE.txt
 
-# Lưu trữ cũ, tài liệu nhị phân & ảnh tài liệu
+# Lưu trữ cũ, tài liệu nhị phân & ảnh chụp tài liệu
 _archive/
 docs/_archive/
 docs/images/
+docs/images_*/
+images/
 *.docx
 ~$*.docx
 
