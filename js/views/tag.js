@@ -71,7 +71,15 @@ export function applyMode() {
   const re2 = !guest && !boss && need2, has2 = cur.qty_count2 !== '' && cur.qty_count2 != null;
   const isOwn = state.session && String(cur.count1_by || '').trim() === state.session.name;
   const lockedBy2 = !can('approve_count2') && (need2 || cur.count2_state === 'Chờ Giám sát duyệt' || has2 || !!cur.approval_status);
-  $('main').disabled = guest || periodLocked || re2 || lockedBy2;
+  $('main').disabled = periodLocked || re2 || lockedBy2;
+  FIELDS.forEach(f => {
+    const el = $(f);
+    if (el) el.readOnly = guest;
+  });
+  ['btnScanCode', 'btnLookup', 'boxes', 'loose'].forEach(id => {
+    const el = $(id);
+    if (el) el.disabled = guest || periodLocked || re2 || lockedBy2;
+  });
   $('stickyBar').style.display = (state.tagId && !guest && !periodLocked && !re2 && !lockedBy2) ? 'flex' : 'none';
   if ($('photoIn')) $('photoIn').disabled = guest || periodLocked;
   if ($('c2Save')) $('c2Save').disabled = guest || periodLocked;
@@ -179,6 +187,7 @@ export function renderOthers(list) {
     `<tr><td><b>Tổng (${list.length} vị trí)</b></td><td class="num"><b>${boss ? totInv : '-'}</b></td><td class="num"><b>${totTags}</b></td><td class="num"><b>${totN ? totCnt + ' (' + totN + '/' + totTags + ' thẻ)' : '-'}</b></td></tr>`;
   $('othersTable').querySelectorAll('tr.pick').forEach(tr => {
     tr.onclick = () => {
+      if (!state.session) return; // Chế độ chỉ xem: không thay đổi vị trí khi chạm
       const loc = tr.dataset.loc;
       const picked = list.find(x => x.loc === loc);
       const locEl = $('location');
