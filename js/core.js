@@ -221,18 +221,103 @@ export function buildQrLink(baseUrl, sheetId, projId, tagId) {
 }
 
 /**
- * Đánh giá biểu thức số lượng đơn giản (VD: "25*4+10", "12x6+3").
+ * Đánh giá biểu thức số lượng đơn giản (VD: "475", "25*4+10", "12x6+3", "(25+5)*4").
+ * Dùng bộ phân tích toán học thuần (không dùng eval / Function) để tương thích CSP nghiêm ngặt (script-src 'self').
  */
 export function evalQtyExpression(s) {
   const cleaned = String(s == null ? '' : s).trim().toLowerCase().replace(/,/g, '').replace(/[x×]/g, '*');
   if (!cleaned) return '';
   if (!/^[0-9+\-*/(). ]+$/.test(cleaned)) return null;
-  try {
-    const v = Function('"use strict";return (' + cleaned + ')')();
-    return Number.isFinite(v) && v >= 0 ? Math.round(v * 1000) / 1000 : null;
-  } catch (e) {
+
+  // Tokenize: số (nguyên/thập phân) và toán tử + - * / ( )
+  const tokens = [];
+  let i = 0;
+  while (i < cleaned.length) {
+    const ch = cleaned[i];
+    if (ch === ' ') { i++; continue; }
+    if ((ch >= '0' && ch <= '9') || ch === '.') {
+      let j = i, dot = 0;
+      while (j < cleaned.length && ((cleaned[j] >= '0' && cleaned[j] <= '9') || cleaned[j] === '.')) {
+        if (cleaned[j] === '.') dot++;
+        j++;
+      }
+      const raw = cleaned.slice(i, j);
+      if (dot > 1 || raw === '.') return null;
+      const num = Number(raw);
+      if (!Number.isFinite(num)) return null;
+      tokens.push({ t: 'n', v: num });
+      i = j;
+      continue;
+    }
+    if ('+-*/()'.includes(ch)) {
+      tokens.push({ t: ch });
+      i++;
+      continue;
+    }
     return null;
   }
+  if (!tokens.length) return '';
+
+  let pos = 0;
+  const peek = () => tokens[pos] || null;
+  const next = () => tokens[pos++] || null;
+
+  function parseExpr() {
+    let left = parseTerm();
+    if (left === null) return null;
+    while (peek() && (peek().t === '+' || peek().t === '-')) {
+      const op = next().t;
+      const right = parseTerm();
+      if (right === null) return null;
+      left = op === '+' ? left + right : left - right;
+    }
+    return left;
+  }
+
+  function parseTerm() {
+    let left = parseUnary();
+    if (left === null) return null;
+    while (peek() && (peek().t === '*' || peek().t === '/')) {
+      const op = next().t;
+      const right = parseUnary();
+      if (right === null) return null;
+      if (op === '/') {
+        if (right === 0) return null;
+        left = left / right;
+      } else {
+        left = left * right;
+      }
+    }
+    return left;
+  }
+
+  function parseUnary() {
+    if (peek() && (peek().t === '+' || peek().t === '-')) {
+      const op = next().t;
+      const val = parseUnary();
+      if (val === null) return null;
+      return op === '-' ? -val : val;
+    }
+    return parsePrimary();
+  }
+
+  function parsePrimary() {
+    const tk = peek();
+    if (!tk) return null;
+    if (tk.t === 'n') { next(); return tk.v; }
+    if (tk.t === '(') {
+      next();
+      const val = parseExpr();
+      if (val === null || !peek() || peek().t !== ')') return null;
+      next();
+      return val;
+    }
+    return null;
+  }
+
+  const v = parseExpr();
+  if (v === null || pos !== tokens.length) return null;
+  return Number.isFinite(v) && v >= 0 ? Math.round(v * 1000) / 1000 : null;
 }
 
 /**

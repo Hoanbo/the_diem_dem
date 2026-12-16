@@ -111,10 +111,18 @@ test('Ma trận phân quyền 3 vai trò (COUNTER / SUPERVISOR / ADMIN)', () => 
   assert.ok(Object.keys(PERMISSIONS).length === 3);
 });
 
-test('evalQtyExpression tính đúng biểu thức và chặn đầu vào không hợp lệ', () => {
+test('evalQtyExpression tính đúng biểu thức và chặn đầu vào không hợp lệ (không dùng Function/eval)', () => {
+  assert.equal(evalQtyExpression('475'), 475);
+  assert.equal(evalQtyExpression('0'), 0);
+  assert.equal(evalQtyExpression('1,200'), 1200);
   assert.equal(evalQtyExpression('25*4+10'), 110);
   assert.equal(evalQtyExpression('12x6+3'), 75);
   assert.equal(evalQtyExpression('10×5'), 50);
+  assert.equal(evalQtyExpression('(25+5)*4'), 120);
+  assert.equal(evalQtyExpression('10/4'), 2.5);
+  assert.equal(evalQtyExpression('10/0'), null);
+  assert.equal(evalQtyExpression('1.2.3'), null);
+  assert.equal(evalQtyExpression('25*(4+'), null);
   assert.equal(evalQtyExpression('-5'), null);
   assert.equal(evalQtyExpression('alert(1)'), null);
   assert.equal(evalQtyExpression(''), '');
