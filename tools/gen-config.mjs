@@ -4,7 +4,7 @@
  * Biến môi trường hỗ trợ:
  *   API_URL           (bắt buộc trên Netlify) URL Web App Google Apps Script (/exec)
  *   APP_NAME          (tùy chọn) Tên ứng dụng
- *   FE_VERSION        (tùy chọn, mặc định '2.1.0')
+ *   FE_VERSION        (tùy chọn, mặc định '2.1.2')
  *   IDLE_TIMEOUT_MIN  (tùy chọn, mặc định 30)
  */
 import fs from 'node:fs';
@@ -26,7 +26,7 @@ if (!apiUrl) {
 
 const cfg = {
   APP_NAME: (process.env.APP_NAME || 'Hệ thống Thẻ Kiểm Đếm QR').trim(),
-  FE_VERSION: (process.env.FE_VERSION || '2.1.0').trim(),
+  FE_VERSION: (process.env.FE_VERSION || '2.1.2').trim(),
   API_URL: apiUrl,
   DEFAULT_SHEET_ID: '',
   MAX_IMAGE_PX: Number(process.env.MAX_IMAGE_PX) || 1280,
