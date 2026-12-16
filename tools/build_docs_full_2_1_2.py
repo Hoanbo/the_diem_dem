@@ -260,6 +260,156 @@ def remove_element(elm):
         parent.remove(elm)
 
 
+def refresh_sections_6_and_7(doc, t_menu, is_it=False):
+    """
+    Thay thế toàn bộ ảnh & nội dung cũ từ bản nền ở Mục 6.2, 6.3, 6.4 và Mục 7
+    bằng đúng cấu trúc 15 nút mới, ảnh mới và Sheet Tổng quan mới.
+    """
+    # 1) Mục 6.2: thay ảnh Hình 5 cũ bằng sheet_menu_du_an_the.png + đổi tên mục 3
+    try:
+        p_h5_cap = find_para(doc, 'Hình 5: Menu tổng "Thẻ kiểm đếm" khi mở menu con "Dự án & thẻ"')
+        p_h5_img = p_h5_cap._p.getprevious()
+        anchor = p_h5_img.getprevious()
+        remove_element(p_h5_img)
+        remove_element(p_h5_cap._p)
+        add_image_with_caption(
+            anchor,
+            IMG_212 / "sheet_menu_du_an_the.png",
+            'Hình 5: Menu con "📁 Dự án & thẻ" gồm 4 nút chức năng (chỉ Quản trị)',
+            width_in=4.8,
+            doc=doc,
+        )
+    except ValueError:
+        pass
+    try:
+        p_reset = find_para(doc, "3) 🔢 Đánh lại số thứ tự thẻ từ 1")
+        p_reset.text = "3) 🔢 Đồng bộ / Đánh lại số thẻ"
+    except ValueError:
+        pass
+
+    # 2) Mục 6.3: xóa sạch toàn bộ nội dung & ảnh cũ (6 nút Bảo trì cũ) từ "6.3. Menu con" đến trước "6.4. Bảng tra nhanh"
+    p_63 = find_para(doc, '6.3. Menu con "⚙️ Bảo trì"')
+    p_64 = find_para(doc, '6.4. Bảng tra nhanh toàn bộ nút trong menu "Thẻ kiểm đếm')
+    body_elms = list(doc.element.body)
+    idx_63 = body_elms.index(p_63._p)
+    idx_64 = body_elms.index(p_64._p)
+    anchor_63 = p_63._p.getprevious()
+    for el in body_elms[idx_63:idx_64]:
+        remove_element(el)
+
+    # Dựng lại 6.3 (Kỳ kiểm kê — 3 nút) và 6.4 (Quản trị & Bảo trì — 4 nút)
+    cur = insert_heading_after(anchor_63, '6.3. Menu con "📅 Kỳ kiểm kê" (3 nút — chỉ Quản trị)', level=2, doc=doc)._p
+    cur = add_image_with_caption(
+        cur,
+        IMG_212 / "sheet_menu_ky_kiem_ke.png",
+        'Menu con "📅 Kỳ kiểm kê" gồm 3 nút quản lý đợt kiểm kê toàn kho và chế độ hằng ngày',
+        width_in=4.8,
+        doc=doc,
+    )
+    cur = add_bullets_after(
+        cur,
+        [
+            ("1) 🚀 Bắt đầu kỳ kiểm kê toàn kho: ", "Dùng khi mở đợt kiểm kê định kỳ (cuối tháng/quý/năm). Nhập tên kỳ (VD: KK-T12-2026), hệ thống tự ghi mốc cắt tồn kho (Cut-off) và cho chọn sao lưu + đặt lại số đếm về trống (giữ nguyên mã thẻ QR đã in) hoặc giữ nguyên số đang có."),
+            ("2) 🔒 Khóa sổ & Sao lưu kỳ kiểm kê: ", "Dùng khi kết thúc đợt kiểm kê. Thống kê số thẻ chưa đếm / chờ đếm lần 2 / chờ duyệt, yêu cầu xác nhận 2 lần, tự tạo 1 bản sao lưu vào Google Drive và khóa toàn bộ thao tác ghi (kể cả tự khôi phục khi có người sửa tay trên Sheet)."),
+            ("3) 🔄 Về chế độ Kiểm đếm hằng ngày: ", "Mở khóa sau khi chốt sổ, xóa tên kỳ và mốc cắt tồn kho để kho quay lại vận hành kiểm đếm hằng ngày bình thường."),
+        ],
+        doc,
+    )
+
+    cur = insert_heading_after(cur, '6.4. Menu con "⚙️ Quản trị & Bảo trì" (4 nút — chỉ Quản trị)', level=2, doc=doc)._p
+    cur = add_image_with_caption(
+        cur,
+        IMG_212 / "sheet_menu_quan_tri.png",
+        'Menu con "⚙️ Quản trị & Bảo trì" đã tinh gọn còn đúng 4 nút cốt lõi',
+        width_in=4.8,
+        doc=doc,
+    )
+    cur = add_bullets_after(
+        cur,
+        [
+            ("1) ➕ Thêm / đặt lại PIN người dùng: ", "Thêm nhân sự mới (Nhân viên / Giám sát / Quản trị) hoặc cấp lại PIN cho người quên. Sinh mã PIN tạm 6 số chỉ hiện 1 lần và bắt buộc đổi PIN cá nhân ở lần đăng nhập đầu. Dùng được ngay cả khi tab Người dùng đang ẩn."),
+            ("2) 🙈 Ẩn & khóa bảo vệ sheet Người dùng: ", "Ẩn tab Người dùng và đặt khóa bảo vệ (biểu tượng ổ khóa 🔒) chỉ cho Quản trị chủ file chỉnh sửa. Khi cần mở lại, chọn Xem → Trang tính ẩn → Người dùng."),
+            ("3) 🛠️ Cài đặt / Khởi tạo hệ thống: ", "Khởi tạo file lần đầu hoặc làm mới toàn bộ cấu trúc: tự động đăng ký quyền truy cập web (ALLOWED_SHEETS), chuẩn hóa sheet Cấu hình gọn 7 thông số, chuẩn hóa sheet Người dùng, bật ghi email sửa tay và cài trigger phân quyền menu theo vai trò."),
+            ("4) 🔍 Kiểm tra & Sửa lỗi công thức: ", "Gộp tự động dò dấu ngăn công thức (#ERROR!) và kiểm tra toàn diện hệ thống (công thức lạ, dự án, ảnh QR, bảo vệ email ADMIN)."),
+        ],
+        doc,
+    )
+
+    # 3) Mục 6.5: Thay toàn bộ bảng tra nhanh cũ (chứa nút cũ) bằng bảng tra nhanh đúng 15 nút mới
+    p_64.text = '6.5. Bảng tra nhanh toàn bộ 15 nút trong menu "Thẻ kiểm đếm 📱"'
+    menu_anchor = t_menu._tbl.getprevious()
+    remove_element(t_menu._tbl)
+    rows_15 = [
+        ["Menu chính → 🖨️ In mã QR...", "Tạo bản in A4/A5 trên tab In_QR (tối đa 200 thẻ/lần).", "Giám sát / Quản trị; qr_mode=external in ~2–3 giây."],
+        ["Menu chính → 🔁 In lại 1 thẻ hỏng / mất...", "In lại đúng 1 thẻ bị rách/mất (giữ nguyên mã cũ) + ghi lịch sử.", "Giám sát / Quản trị; bắt buộc nhập lý do."],
+        ["Menu chính → 📥 Cập nhật tồn kho từ sheet", "Kiểm tra dữ liệu tồn kho theo dòng và nạp SUM cho các thẻ.", "Quản trị; dự án lỗi được bỏ qua và báo rõ."],
+        ["Menu chính → 📊 Làm mới Tổng quan + Đối soát", "Cập nhật số liệu Sheet Tổng quan (giữ biểu đồ tự vẽ) và Đối soát.", "Giám sát / Quản trị."],
+        ["Dự án & thẻ → ➕ Thêm dự án mới", "Tạo dự án mới + sheet tồn kho + sheet Tags đầy đủ công thức.", "Quản trị; mã dự án viết hoa không dấu."],
+        ["Dự án & thẻ → 🔖 Tạo thêm thẻ trống...", "Tạo thêm tối đa 2.000 thẻ trống nối tiếp mã hiện có.", "Quản trị; bộ đếm TAG_MAX chống trùng mã."],
+        ["Dự án & thẻ → 🔢 Đồng bộ / Đánh lại số thẻ", "Đồng bộ bộ đếm sau khi xóa thẻ thừa (NO) hoặc đánh lại từ 1 (YES).", "Quản trị; tự chặn YES nếu đã có thẻ in/đếm."],
+        ["Dự án & thẻ → 🔒 Chốt lại SUM cho thẻ đã đếm", "Cập nhật SUM mới cho thẻ cảnh báo 'Invent đổi sau khi kiểm'.", "Quản trị; chốt đồng loạt theo nhóm."],
+        ["Kỳ kiểm kê → 🚀 Bắt đầu kỳ kiểm kê toàn kho", "Mở đợt kiểm kê toàn kho, tự ghi mốc cắt tồn kho.", "Quản trị; tùy chọn sao lưu & xóa số đếm cũ."],
+        ["Kỳ kiểm kê → 🔒 Khóa sổ & Sao lưu kỳ kiểm kê", "Chốt sổ, khóa toàn bộ ghi và tự sao lưu 1 bản vào Drive.", "Quản trị; xác nhận 2 bước."],
+        ["Kỳ kiểm kê → 🔄 Về chế độ Kiểm đếm hằng ngày", "Mở khóa và đưa hệ thống về chế độ Hằng ngày bình thường.", "Quản trị; chạy sau khi chốt sổ xong."],
+        ["Quản trị → ➕ Thêm / đặt lại PIN người dùng", "Thêm tài khoản mới hoặc cấp lại PIN tạm 6 số (hiện 1 lần).", "Quản trị; hoạt động cả khi tab Người dùng đang ẩn."],
+        ["Quản trị → 🙈 Ẩn & khóa bảo vệ sheet Người dùng", "Ẩn và đặt khóa bảo vệ tab Người dùng chỉ cho Quản trị.", "Quản trị; mở lại qua Xem → Trang tính ẩn."],
+        ["Quản trị → 🛠️ Cài đặt / Khởi tạo hệ thống", "Đăng ký web, gọn Cấu hình 7 dòng, bật ghi email & trigger menu.", "Quản trị; chạy 1 lần khi cài file mới."],
+        ["Quản trị → 🔍 Kiểm tra & Sửa lỗi công thức", "Tự dò dấu ngăn công thức (#ERROR!) và rà soát toàn hệ thống.", "Quản trị; chạy định kỳ hoặc khi thấy lỗi."],
+    ]
+    add_simple_table_after(
+        menu_anchor,
+        ["Vị trí nút trong menu (15 nút)", "Chức năng chính", "Quyền & Lưu ý"],
+        rows_15,
+        [2.3, 2.35, 1.85],
+        doc=doc,
+    )
+
+    # 4) Mục 7: Xóa ảnh Tổng quan cũ + mô tả cũ, thay bằng ảnh Sheet Tổng quan mới siêu sạch
+    p_h7 = find_para(doc, "7. Sheet Tổng quan")
+    p_h8 = find_para(doc, "8. Nạp tồn kho: SUM nào được cập nhật?")
+    body_elms = list(doc.element.body)
+    idx_h7 = body_elms.index(p_h7._p)
+    idx_h8 = body_elms.index(p_h8._p)
+    for el in body_elms[idx_h7 + 1:idx_h8]:
+        remove_element(el)
+
+    cur7 = insert_paragraph_after(
+        p_h7._p,
+        "Sheet Tổng quan được dựng lại sạch sẽ mỗi khi bấm '📊 Làm mới Tổng quan + Đối soát'. "
+        "Hệ thống chỉ cập nhật các bảng dữ liệu bên trái và TUYỆT ĐỐI giữ nguyên các biểu đồ bạn tự thiết kế ở vùng trống bên phải (cột F đến M).",
+        style="Normal",
+        doc=doc,
+        before_pt=2,
+        after_pt=5,
+        line_mult=1.2,
+    )._p
+    cur7 = add_image_with_caption(
+        cur7,
+        IMG_212 / "sheet_tong_quan_moi.jpg",
+        "Sheet Tổng quan thiết kế mới: 4 thẻ KPI ngang trên cùng, bảng trạng thái & Điểm cần lưu ý bên trái, biểu đồ trực quan bên phải",
+        width_in=6.3,
+        doc=doc,
+    )
+    cur7 = add_bullets_after(
+        cur7,
+        [
+            ("Hàng 1–2 (Tiêu đề & Trạng thái): ", "Hiển thị tên báo cáo, chế độ hoạt động ('KIỂM ĐẾM HẰNG NGÀY' hoặc 'KỲ <tên kỳ>'), thời gian chụp và mốc cắt tồn kho (nếu có)."),
+            ("Hàng 4–6 (4 Thẻ KPI lớn nằm ngang): ", "Tổng số nhóm hàng (kèm số thẻ đã đếm/đã gán), Đã kiểm đếm (kèm % hoàn thành), Tỷ lệ chính xác (kèm số nhóm khớp OK), và Nhóm lệch cần xử lý (kèm tổng thừa + / tổng thiếu -)."),
+            ("Khối bên trái (A8:D20): ", "Bảng Chi tiết trạng thái nhóm (Khớp, Lệch dương, Lệch âm, Chưa kiểm/Đếm dở, Thiếu SL hệ thống, Tổng cộng) và hộp vàng 'ĐIỂM CẦN LƯU Ý' tóm tắt ngay các cảnh báo cần xử lý."),
+            ("Khối bên phải (F8:M36 — Giữ nguyên biểu đồ tự vẽ): ", "Không bị xóa khi làm mới, để Quản lý đặt sẵn Biểu đồ Donut tỷ trọng trạng thái, Biểu đồ Cột tiến độ theo dự án và Biểu đồ 30 ngày gần nhất — số liệu tự nhảy theo mỗi lần làm mới."),
+            ("Hai bảng tổng hợp bên dưới (A22 trở xuống): ", "Bảng Tiến độ theo Dự án (Tổng thẻ, Đã gán, Đã đếm, Chưa đếm, % Hoàn thành + dòng TỔNG CỘNG) và bảng Tiến độ 30 ngày gần nhất (tự lọc bỏ ngày cũ hơn 30 ngày)."),
+        ],
+        doc,
+    )
+    # 5) Làm sạch dòng cũ "In mã QR (nhập nhanh)" còn sót trong bảng xử lý sự cố từ bản nền
+    for tbl in doc.tables:
+        for row in tbl.rows:
+            for cell in row.cells:
+                if "In mã QR (nhập nhanh)" in cell.text:
+                    cell.text = "Bật cho phép cửa sổ bật lên (popup) trên trình duyệt hoặc mở bằng Chrome rồi bấm lại '🖨️ In mã QR...'."
+    return cur7
+
+
 def add_auth_first_time_section(doc, is_it=False):
     """Mục 6.0: Phân quyền hiển thị menu theo vai trò Email (ADMIN 15 nút / SUP 3 nút / Khác 0 nút) + 4 bước cấp quyền lần đầu."""
     p_61 = find_para(doc, "6.1. Nhóm nút tác vụ hằng ngày")
@@ -584,46 +734,13 @@ def build_executive_full():
     # Mục 5 — Thẻ ngoài thực tế (khẳng định Thẻ giấy là dữ liệu chuẩn)
     update_section_5_paper_rule(doc)
 
-    # Mục 6 — Thêm 6.0 Cấp quyền lần đầu (4 ảnh) + Mẹo tốc độ in QR + Nhánh Kỳ kiểm kê + Các nút Bảo trì & Quản trị
+    # Mục 6 & Mục 7 — Cập nhật 6.0 (Phân quyền menu + 4 bước cấp quyền), thay toàn bộ ảnh/nội dung cũ ở 6.2, 6.3, 6.4, 7
     add_auth_first_time_section(doc, is_it=False)
     update_print_qr_speed_tip(doc, is_it=False)
+    cur = refresh_sections_6_and_7(doc, t_menu, is_it=False)
 
-    p_64 = find_para(doc, '6.4. Bảng tra nhanh toàn bộ nút trong menu "Thẻ kiểm đếm')
-    prev_64 = p_64._p.getprevious()
-
-    cur = insert_heading_after(prev_64, '6.3b. Menu con "📅 Kỳ kiểm kê" & "⚙️ Quản trị & Bảo trì" (chỉ ADMIN)', level=2, doc=doc)._p
-    cur = add_bullets_after(
-        cur,
-        [
-            ("🚀 Bắt đầu kỳ kiểm kê toàn kho: ", "Dùng khi bắt đầu đợt kiểm kê định kỳ (cuối tháng/quý/năm). Nhập tên kỳ (VD: KK-T12-2026), hệ thống tự ghi mốc cắt tồn kho và cho chọn sao lưu + đặt lại số đếm về trống (giữ nguyên mã thẻ QR đã in) hoặc giữ nguyên số đang có."),
-            ("🔒 Khóa sổ & Sao lưu kỳ kiểm kê: ", "Dùng khi kết thúc đợt kiểm kê. Thống kê số thẻ chưa đếm / chờ lần 2 / chờ duyệt, yêu cầu xác nhận 2 lần, tự tạo 1 bản sao lưu an toàn vào Google Drive và khóa toàn bộ thao tác ghi (kể cả tự khôi phục nếu có người sửa tay trên Sheet)."),
-            ("🔄 Về chế độ Kiểm đếm hằng ngày: ", "Mở khóa lại sau khi chốt sổ, xóa tên kỳ và mốc cắt tồn kho để kho tiếp tục kiểm đếm hằng ngày bình thường."),
-            ("➕ Thêm / đặt lại PIN người dùng: ", "Thêm nhân sự mới (Nhân viên / Giám sát / Quản trị) hoặc cấp lại PIN cho người quên (sinh PIN tạm 6 số hiện 1 lần, buộc đổi PIN cá nhân ở lần đăng nhập đầu). Hoạt động ngay cả khi tab Người dùng đang bị ẩn."),
-            ("🙈 Ẩn & khóa bảo vệ sheet Người dùng: ", "Ẩn tab Người dùng và đặt khóa bảo vệ chỉ cho Quản trị chủ file chỉnh sửa."),
-            ("🛠️ Cài đặt / Khởi tạo hệ thống: ", "Khởi tạo file lần đầu hoặc làm mới toàn bộ giao diện: tự động đăng ký quyền truy cập web (ALLOWED_SHEETS), chuẩn hóa sheet Cấu hình gọn 7 dòng, chuẩn hóa sheet Người dùng, bật ghi email sửa tay và cài trigger phân quyền menu theo vai trò."),
-            ("🔍 Kiểm tra & Sửa lỗi công thức: ", "Gộp tự động dò dấu ngăn công thức (#ERROR!) và kiểm tra toàn diện hệ thống (công thức lạ, dự án, ảnh QR, bảo vệ email ADMIN)."),
-        ],
-        doc,
-    )
-
-    # Cập nhật bảng tra nhanh 6.4 (15 nút sạch sẽ)
-    for row_vals in [
-        ["Menu tổng → 🔁 In lại 1 thẻ hỏng / mất...", "Tạo lại đúng 1 thẻ QR bị rách/mất (giữ nguyên mã thẻ cũ) và ghi lịch sử.", "Giám sát / Quản trị; bắt buộc nhập lý do."],
-        ["Dự án & thẻ → 🔢 Đồng bộ / Đánh lại số thẻ", "Đồng bộ lại bộ đếm số thẻ sau khi xóa thẻ trống thừa (NO), hoặc đánh lại từ 1 khi dự án còn trắng (YES).", "Quản trị; tự chặn YES nếu đã có thẻ in/đếm."],
-        ["Kỳ kiểm kê → 🚀 Bắt đầu kỳ kiểm kê toàn kho", "Mở đợt kiểm kê toàn kho, tự ghi mốc cắt tồn kho, tùy chọn sao lưu & xóa số đếm cũ.", "Quản trị; giữ nguyên mã QR đã in."],
-        ["Kỳ kiểm kê → 🔒 Khóa sổ & Sao lưu kỳ kiểm kê", "Chốt sổ, khóa toàn bộ chỉnh sửa và tự sao lưu 1 bản vào Google Drive.", "Quản trị; yêu cầu xác nhận 2 lần."],
-        ["Kỳ kiểm kê → 🔄 Về chế độ Kiểm đếm hằng ngày", "Mở khóa và đưa hệ thống về chế độ Kiểm đếm hằng ngày bình thường.", "Quản trị; chạy sau khi kế toán chốt sổ xong."],
-        ["Quản trị → ➕ Thêm / đặt lại PIN người dùng", "Tạo tài khoản mới hoặc cấp lại PIN tạm 6 số (hiện 1 lần).", "Quản trị; dùng được ngay cả khi tab Người dùng đang ẩn."],
-        ["Quản trị → 🙈 Ẩn & khóa bảo vệ sheet Người dùng", "Ẩn tab Người dùng và khóa quyền sửa chỉ cho Quản trị.", "Quản trị; xem hướng dẫn mở lại ở mục 6.0."],
-        ["Quản trị → 🛠️ Cài đặt / Khởi tạo hệ thống", "Tự động đăng ký web, chuẩn hóa Cấu hình 7 dòng, bật ghi email sửa tay và cài trigger menu.", "Quản trị; chạy 1 lần khi cài file mới."],
-        ["Quản trị → 🔍 Kiểm tra & Sửa lỗi công thức", "Dò lại dấu ngăn công thức (#ERROR!) và quét kiểm tra toàn hệ thống.", "Quản trị; chạy khi thấy lỗi công thức hoặc cần rà soát."],
-    ]:
-        add_styled_row(t_menu, row_vals)
-
-    # Mục 7 — Bảng Tổng quan trực tiếp trên Web
-    p_h8 = find_para(doc, "8. Nạp tồn kho: SUM nào được cập nhật?")
-    prev_h8 = p_h8._p.getprevious()
-    cur = insert_heading_after(prev_h8, "7.2. Bảng Tổng quan trực tiếp trên Web (dành cho Giám sát & Quản trị)", level=2, doc=doc)._p
+    # Mục 7.2 — Bảng Tổng quan trực tiếp trên Web
+    cur = insert_heading_after(cur, "7.2. Bảng Tổng quan trực tiếp trên Web (dành cho Giám sát & Quản trị)", level=2, doc=doc)._p
     cur = add_bullets_after(
         cur,
         [
@@ -904,34 +1021,13 @@ def build_it_full():
     # Mục 5 — Thẻ ngoài thực tế
     update_section_5_paper_rule(doc)
 
-    # Mục 6 — 6.0 Cấp quyền lần đầu + Mẹo tốc độ in QR + Kỳ kiểm kê + Bảo trì
+    # Mục 6 & Mục 7 — Cập nhật 6.0 + thay toàn bộ ảnh/nội dung cũ ở 6.2, 6.3, 6.4, 7
     add_auth_first_time_section(doc, is_it=True)
     update_print_qr_speed_tip(doc, is_it=True)
+    cur = refresh_sections_6_and_7(doc, t_menu, is_it=True)
 
-    p_64 = find_para(doc, '6.4. Bảng tra nhanh toàn bộ nút trong menu "Thẻ kiểm đếm')
-    prev_64 = p_64._p.getprevious()
-    cur = insert_heading_after(prev_64, '6.3b. Cơ chế phân quyền menu onOpenInstalled_() & requireMenuRole_()', level=2, doc=doc)._p
-    cur = add_bullets_after(
-        cur,
-        [
-            ("onOpenInstalled_() & resolveMenuRole_(): ", "Installable Trigger tự cài trong setup() / installMenuTrigger(). Đọc email người mở file: ADMIN thấy đủ 15 nút; SUPERVISOR thấy đúng 3 nút (printQRMenu, reprintTagMenu, refreshReportsMenu); COUNTER / Workspace ngoài danh sách ẩn hoàn toàn. Với @gmail.com cá nhân khác chủ file (Google ẩn email trong onOpen), chỉ hiện 3 nút Giám sát và chặn Gmail lạ ngay khi bấm nút qua requireMenuRole_('SUPERVISOR')."),
-            ("requireMenuRole_(needRole, label): ", "Chạy ở AuthMode.FULL khi bấm bất kỳ nút nào trong 15 nút; áp dụng fail-closed khi sheet Người dùng đã có ít nhất 1 ADMIN gắn email. Có hàm khẩn cấp emergencyOpenMenuBypass() mở tạm 5 phút có hộp thoại xác nhận và ghi Nhật ký bảo mật."),
-            ("Mở lại sheet Người dùng đã ẩn & khóa (protectUsersSheetMenu): ", "Admin chủ file mở lại qua Xem → Trang tính ẩn → Người dùng (vẫn có quyền chỉnh sửa trực tiếp dù có ổ khóa 🔒), hoặc dùng thẳng addUserMenu() mà không cần bỏ ẩn."),
-        ],
-        doc,
-    )
-
-    for row_vals in [
-        ["reprintTagMenu / refreshReportsMenu", "In lại 1 thẻ (reason ≤ 300 ký tự) / Làm mới Tổng quan sạch (giữ biểu đồ bên phải) + Đối soát.", "requireMenuRole_('SUPERVISOR')."],
-        ["startFullInventoryMenu / lockPeriodMenu / returnDailyModeMenu", "Bắt đầu kỳ toàn kho (tự đặt Cut-off), Khóa sổ + sao lưu Drive, Về chế độ Hằng ngày.", "requireMenuRole_('ADMIN'), LockService."],
-        ["addUserMenu / protectUsersSheetMenu / setup / checkAndFixMenu", "Quản trị tài khoản HMAC, ẩn & khóa Người dùng, khởi tạo + đăng ký ALLOWED_SHEETS + cài trigger, sửa công thức & kiểm tra hệ thống.", "requireMenuRole_('ADMIN')."],
-    ]:
-        add_styled_row(t_menu, row_vals)
-
-    # Mục 7 — Dashboard Web
-    p_h8 = find_para(doc, "8. Nạp tồn kho: SUM nào được cập nhật?")
-    prev_h8 = p_h8._p.getprevious()
-    cur = insert_heading_after(prev_h8, "7.2. Dashboard Web (js/views/dash.js + getDashboard / getDashboardDiffs)", level=2, doc=doc)._p
+    # Mục 7.2 — Dashboard Web
+    cur = insert_heading_after(cur, "7.2. Dashboard Web (js/views/dash.js + getDashboard / getDashboardDiffs)", level=2, doc=doc)._p
     cur = add_bullets_after(
         cur,
         [
