@@ -56,6 +56,8 @@ function renderBanners(tag) {
     b.push(isBoss()
       ? `<div class="banner">${esc(tag.count2_state || 'Chờ đếm lần 2')}: cần người khác đếm lần 2.</div>`
       : '<div class="banner">Thẻ này cần đếm lại độc lập (không hiển thị số lần 1).</div>');
+  } else if (tag.hidden1) {
+    b.push('<div class="banner">🔒 Thẻ này đã được đếm — số lượng lần 1 đang được ẩn theo chế độ đếm mù (nhóm đang chờ đếm lần 2 / chờ duyệt). Đăng nhập tài khoản Giám sát để xem số chi tiết.</div>');
   } else if (isBoss() && tag.count2_state) {
     b.push(`<div class="banner">Trạng thái nhóm: <b>${esc(tag.count2_state)}</b></div>`);
   }
@@ -137,6 +139,11 @@ export function fill(tag, projectLabel) {
   const pl = tag.projectLabel || tag.project || '';
   $('title').textContent = 'Thẻ ' + state.tagId;
   FIELDS.forEach(f => { $(f).value = tag[f] == null ? '' : tag[f]; });
+  if ($('qty_counted')) {
+    $('qty_counted').placeholder = tag.hidden1
+      ? 'Đã đếm (đang ẩn số lần 1 — đếm mù)'
+      : 'vd 120 hoặc 25*4+10';
+  }
   $('boxes').value = ''; $('loose').value = '';
   const as = assigned(tag);
   $('chip').style.display = '';
