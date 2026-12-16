@@ -194,22 +194,22 @@ export function renderOthers(list) {
     `<tr><td><b>Tổng (${list.length} vị trí)</b></td><td class="num"><b>${boss ? totInv : '-'}</b></td><td class="num"><b>${totTags}</b></td><td class="num"><b>${totN ? totCnt + ' (' + totN + '/' + totTags + ' thẻ)' : '-'}</b></td></tr>`;
   $('othersTable').querySelectorAll('tr.pick').forEach(tr => {
     tr.onclick = () => {
-      if (!state.session) return; // Chế độ chỉ xem: không thay đổi vị trí khi chạm
       const loc = tr.dataset.loc;
       const picked = list.find(x => x.loc === loc);
-      const locEl = $('location');
-      locEl.value = loc;
-      locEl.classList.remove('flash-ok'); void locEl.offsetWidth; locEl.classList.add('flash-ok');
-      const cur = state.cur;
-      $('locInfo').textContent = (cur && cur.location && normLoc(loc) !== normLoc(cur.location))
-        ? `Thẻ này đang ghi ở ${cur.location}. Bấm Lưu để xác nhận chuyển sang ${loc}.` : '';
-      const keepLocked = isLocked(cur) && cur && normLoc(cur.location) === normLoc(loc) && String(cur.item_code || '').trim() === $('item_code').value.trim();
-      if (picked && isBoss() && !keepLocked && picked.qty !== '') $('qty_system').value = picked.qty;
-      updateVariance();
-      renderOthers(list);
-      beep(true);
-      say(`Đã chọn vị trí ${loc} — bấm Lưu để cập nhật.`, 'ok');
-      locEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!picked || !picked.tags) {
+        return say(`Vị trí ${loc} chưa có thẻ kiểm đếm nào (chỉ có trong tồn kho).`, 'info');
+      }
+      const ids = Array.isArray(picked.tagIds) ? picked.tagIds : [];
+      if (ids.length === 1) {
+        if (ids[0] === state.tagId) {
+          return say(`Bạn đang xem đúng thẻ duy nhất tại vị trí ${loc}.`, 'info');
+        }
+        return state.navigate(tagLink(ids[0]));
+      }
+      // Mở danh sách thẻ lọc trực tiếp theo vị trí đó (không sửa tên vị trí của thẻ hiện tại)
+      state.presetFlt = 'all';
+      state.presetQ = loc;
+      state.navigate(projLink((state.cur && state.cur.project) || 'ALL'));
     };
   });
 }
