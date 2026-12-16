@@ -84,7 +84,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 
 .banner { padding: 10px 12px; border-radius: 12px; margin-bottom: 10px; font-size: 13px; background: var(--warn-bg); color: #7c2d12; border: 1px solid #fcd34d; }
 .banner.lock { background: #eff6ff; color: #1e3a8a; border-color: #bfdbfe; }
-.hint { font-size: 12px; color: var(--mute); margin-top: 4px; }
+.hint { font-size: 12px; color: var(--mute); margin-top: 4px; overflow-wrap: anywhere; word-break: break-word; }
 
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 td, th { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -332,9 +332,9 @@ button.pill-btn.on, button.pill-btn.on:hover { background: var(--brand); color: 
 .trow-id a { font-size: 14px; font-weight: 700; color: var(--brand); }
 .trow-loc { font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: #f1f5f9; color: #334155; }
 .trow-qty { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; font-size: 15px; font-weight: 700; color: var(--ink); }
-.trow-2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px; font-size: 12.5px; color: var(--mute); }
-.trow-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.trow-ht { flex: 0 0 auto; font-size: 11.5px; color: #94a3b8; }
+.trow-2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px; font-size: 12.5px; color: var(--mute); overflow: hidden; }
+.trow-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto; }
+.trow-ht { flex: 0 1 auto; max-width: 140px; font-size: 11.5px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Streamlined Tag Detail */
 .tag-ctx { padding: 10px 14px; margin-bottom: 10px; }

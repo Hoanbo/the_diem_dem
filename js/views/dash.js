@@ -1,4 +1,5 @@
-import { $, esc, state, isBoss, localToday, projLink, tagLink, homeLink, skelCards, say, IS_NODE_API, API_URL } from '../store.js';
+import { $, esc, state, isBoss, can, localToday, projLink, tagLink, homeLink, skelCards, say, IS_NODE_API, API_URL } from '../store.js';
+import { safeCsvCell, sanitizeXlsxWorksheet } from '../core.js';
 import { run, askLogin } from '../api.js';
 import { enhanceSelect, syncSelect } from '../ui.js';
 
@@ -17,7 +18,7 @@ function loadXlsx() {
   return new Promise((ok, no) => {
     if (window.XLSX) return ok(window.XLSX);
     const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    s.src = './js/vendor/xlsx.full.min.js';
     s.onload = () => ok(window.XLSX);
     s.onerror = () => no(new Error('Không tải được thư viện Excel (cần mạng lần đầu).'));
     document.head.appendChild(s);
@@ -26,21 +27,21 @@ function loadXlsx() {
 
 async function exportExcel(rows) {
   const fname = 'chenh-lech-' + (dashState.proj === 'ALL' ? '' : dashState.proj + '-') + localToday();
-  const headers = ['Dự án', 'Mã SP', 'Tên sản phẩm', 'Vị trí', 'SUM chốt', 'Đã đếm', 'Chênh lệch', 'Trạng thái'];
+  const headers = ['Dự án', 'Mã SP', 'Tên sản phẩm', 'Vị trí', 'SUM chốt', 'Đã đếm', 'Chênh lệch', 'Trạng thái', 'Trạng thái duyệt'];
   const aoa = [headers].concat(rows.map(r => [
     String(r.proj ?? ''), String(r.code ?? ''), String(r.desc ?? ''), String(r.loc ?? ''),
-    Number(r.sys) || 0, Number(r.counted) || 0, Number(r.variance) || 0, String(r.status ?? '')
+    Number(r.sys) || 0, Number(r.counted) || 0, Number(r.variance) || 0, String(r.status ?? ''), String(r.approvalStatus ?? '')
   ]));
   try {
     const XLSX = await loadXlsx();
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!cols'] = [{ wch: 10 }, { wch: 14 }, { wch: 38 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 15 }];
+    const ws = sanitizeXlsxWorksheet(XLSX.utils.aoa_to_sheet(aoa));
+    ws['!cols'] = [{ wch: 10 }, { wch: 14 }, { wch: 38 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 20 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'ChenhLech');
     XLSX.writeFile(wb, fname + '.xlsx');
   } catch (e) {
-    // Fallback CSV nếu đang mất mạng hoàn toàn chưa cache XLSX
-    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    // Fallback CSV nếu đang mất mạng hoàn toàn chưa cache XLSX — chống Formula Injection
+    const q = v => '"' + safeCsvCell(v).replace(/"/g, '""') + '"';
     const csv = '\ufeff' + aoa.map(r => r.map(q).join(',')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -51,10 +52,11 @@ async function exportExcel(rows) {
 }
 
 function donutSvg(g) {
-  const sum6 = (g.OK || 0) + (g.POS || 0) + (g.NEG || 0) + (g.PARTIAL || 0) + (g.NOSYS || 0) + (g.NONE || 0);
-  const untagged = Math.max(0, (g.total || 0) - sum6);
+  const sum7 = (g.OK || 0) + (g.AUTO_OK || 0) + (g.POS || 0) + (g.NEG || 0) + (g.PARTIAL || 0) + (g.NOSYS || 0) + (g.NONE || 0);
+  const untagged = Math.max(0, (g.total || 0) - sum7);
   const segs = [
     { k: 'OK', lbl: 'Khớp (OK)', v: g.OK || 0, c: '#1a7f45' },
+    { k: 'AUTO_OK', lbl: 'Lệch trong ngưỡng', v: g.AUTO_OK || 0, c: '#10b981' },
     { k: 'POS', lbl: 'Lệch dương (+)', v: g.POS || 0, c: '#0b6bcb' },
     { k: 'NEG', lbl: 'Lệch âm (-)', v: g.NEG || 0, c: '#c62828' },
     { k: 'PARTIAL', lbl: 'Đang đếm dở', v: g.PARTIAL || 0, c: '#eab308' },
@@ -173,7 +175,7 @@ function openDashModal(title, list, fallback) {
   $('dmTitle').textContent = title;
   if (!list) $('dmBody').innerHTML = `<div class="hint">${fallback}</div>`;
   else if (!list.length) $('dmBody').innerHTML = '<div class="hint">Không có thẻ nào.</div>';
-  else $('dmBody').innerHTML = `<table>${list.map(x => `<tr class="pick" data-go="${tagLink(x.tag_id)}"><td><b>${esc(x.tag_id)}</b><div class="hint">${esc(x.proj || '')} · ${esc(x.location || '(trống)')}</div></td><td><b>${esc(x.item_code || '')}</b><div class="hint">${esc(x.item_name || '')}</div></td><td class="num">${x.qty_counted != null ? x.qty_counted : ''}</td></tr>`).join('')}</table>`;
+  else $('dmBody').innerHTML = `<table>${list.map(x => `<tr class="pick" data-go="${esc(tagLink(x.tag_id, x.proj))}"><td><b>${esc(x.tag_id)}</b><div class="hint">${esc(x.proj || '')} · ${esc(x.location || '(trống)')}</div></td><td><b>${esc(x.item_code || '')}</b><div class="hint">${esc(x.item_name || '')}</div></td><td class="num">${esc(x.qty_counted != null ? x.qty_counted : '')}</td></tr>`).join('')}</table>`;
   $('dmBody').querySelectorAll('tr[data-go]').forEach(tr => {
     tr.onclick = () => { $('dashModal').style.display = 'none'; state.navigate(tr.dataset.go); };
   });
@@ -184,8 +186,9 @@ export function renderDash() {
   if (!dashState.data) return;
   const d = dashState.data, g = d.groups;
   const cntPct = d.assigned ? Math.round(d.counted * 1000 / d.assigned) / 10 : 0;
-  const settled = (g.OK || 0) + (g.POS || 0) + (g.NEG || 0) + (g.NOSYS || 0);
-  const okPct = g.total ? Math.round((g.OK || 0) * 100 / Math.max(1, settled)) : 0;
+  const settled = (g.OK || 0) + (g.AUTO_OK || 0) + (g.POS || 0) + (g.NEG || 0) + (g.NOSYS || 0);
+  const okTotal = (g.OK || 0) + (g.AUTO_OK || 0);
+  const okPct = g.total ? Math.round(okTotal * 100 / Math.max(1, settled)) : 0;
   const df = renderDiffs(d);
   const projBars = d.projects.map(p => {
     const pct = p.assigned ? Math.round(p.counted * 100 / p.assigned) : 0;
@@ -243,9 +246,26 @@ export function renderDash() {
         <button id="btnCsv" type="button" style="margin-top:10px;width:100%">📥 Xuất Excel danh sách lệch (${df.count})</button>
       </div>
     </div>
-    <div class="hint" style="margin-top:10px;text-align:right">Cập nhật: ${esc(d.updated)} · Tự làm mới mỗi 60 giây</div>`;
+    <div class="hint" style="margin-top:10px;text-align:right">
+      Kỳ ${esc(d.periodCode || '-')} (${esc(d.periodStatus || 'Mở')}) · Thời gian thực: ${esc(d.updated)}${d.fromCache ? ' (từ cache 45s)' : ''} · Tự làm mới mỗi 60 giây
+      ${d.pendingApproval ? ` · <span style="color:var(--warn)">Chờ duyệt: ${esc(d.pendingApproval)} thẻ</span>` : ''}
+      ${d.outInvent ? ` · <span style="color:var(--warn)">Ngoài invent: ${esc(d.outInvent)} thẻ</span>` : ''}
+      ${d.unknownManualEdits ? ` · <span style="color:var(--bad)">Sửa tay chưa rõ email: ${esc(d.unknownManualEdits)}</span>` : ''}
+      ${(d.dupTagIds && d.dupTagIds.length) ? ` · <span style="color:var(--bad)">⚠ Trùng mã thẻ (${d.dupTagIds.length}): ${esc(d.dupTagIds.slice(0, 5).join(', '))}${d.dupTagIds.length > 5 ? '...' : ''}</span>` : ''}
+    </div>`;
 
-  $('btnCsv').onclick = () => exportExcel(df.list);
+  $('btnCsv').onclick = async () => {
+    let list = df.list;
+    if (d.diffsTruncated) {
+      try {
+        say('Đang tải đầy đủ danh sách lệch để xuất Excel...', 'info');
+        const full = await run('getDashboardDiffs', dashState.proj);
+        list = dashState.diffType === 'NEG' ? full.filter(x => x.variance < 0)
+          : dashState.diffType === 'POS' ? full.filter(x => x.variance > 0) : full;
+      } catch (e) { return say(e.message || 'Lỗi tải danh sách lệch.', 'err'); }
+    }
+    exportExcel(list);
+  };
   $('kpiNeg').onclick = () => { dashState.diffType = 'NEG'; renderDash(); $('diffCard').scrollIntoView({ behavior: 'smooth' }); };
   $('kpiPos').onclick = () => { dashState.diffType = 'POS'; renderDash(); $('diffCard').scrollIntoView({ behavior: 'smooth' }); };
   $('kpiN2').onclick = () => openDashModal(`Thẻ cần đếm lần 2 (${d.needs2})`, d.needs2List, `Có ${d.needs2} thẻ cần đếm lần 2. Cập nhật backend getDashboard() để xem danh sách trực tiếp tại đây, hoặc vào <a href="${projLink('ALL')}">Tất cả dự án</a> → lọc "Đếm lần 2".`);
@@ -273,23 +293,23 @@ export function renderDash() {
   });
 }
 
-export async function loadDash(silent) {
+export async function loadDash(silent, forceRefresh = false) {
   const btn = $('btnDashRefresh'), lbl = btn ? btn.querySelector('span') : null;
   if (btn) { btn.classList.add('loading'); btn.disabled = true; if (lbl) lbl.textContent = 'Đang tải...'; }
   if (!silent && !dashState.data) $('dash').innerHTML = `<div class="kpi-grid">${skelCards(6)}</div>`;
   try {
-    dashState.data = await run('getDashboard', dashState.proj);
+    dashState.data = await run('getDashboard', dashState.proj, !!forceRefresh);
     const sel = $('dashProj');
     if (dashState.data.projects && dashState.data.projects.length > 1) {
       const curV = dashState.proj;
-      sel.innerHTML = '<option value="ALL">Tất cả dự án</option>' + dashState.data.projects.map(p => `<option value="${esc(p.code)}">${esc(p.label)} (${p.code})</option>`).join('');
+      sel.innerHTML = '<option value="ALL">Tất cả dự án</option>' + dashState.data.projects.map(p => `<option value="${esc(p.code)}">${esc(p.label)} (${esc(p.code)})</option>`).join('');
       sel.value = curV; sel.style.display = ''; enhanceSelect('dashProj'); syncSelect('dashProj');
     }
     renderDash();
   } catch (e) {
     if (!silent) { $('dash').innerHTML = ''; say(e.message || e, 'err'); }
   } finally {
-    if (btn) { btn.classList.remove('loading'); btn.disabled = false; if (lbl) lbl.textContent = 'Làm mới'; }
+    if (btn) { btn.classList.remove('loading'); btn.disabled = false; if (lbl) lbl.textContent = 'Làm mới ngay'; }
   }
 }
 
@@ -300,7 +320,7 @@ export async function initDash() {
   $('dashView').style.display = '';
   $('dashBack').href = homeLink();
   if (!isBoss()) await askLogin();
-  if (!isBoss()) { $('dash').innerHTML = '<div class="card hint">Chỉ tài khoản giám sát (SUPERVISOR) được xem trang này.</div>'; return; }
+  if (!can('view_dashboard')) { $('dash').innerHTML = '<div class="card hint">Chỉ tài khoản Giám sát hoặc Quản trị được xem trang này.</div>'; return; }
   await loadDash(false);
   if (dashState.timer) clearInterval(dashState.timer);
   dashState.timer = setInterval(() => { if (document.visibilityState === 'visible' && state.isDash) loadDash(true); }, 60000);

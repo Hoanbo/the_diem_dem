@@ -1,9 +1,10 @@
-const C = 'kiemdem-v16';
+const CACHE_VERSION = 'kiemdem-2.1.2';
 const ASSETS = [
   './',
   './index.html',
   './index.css',
   './manifest.json',
+  './js/core.js',
   './js/app.js',
   './js/store.js',
   './js/api.js',
@@ -11,25 +12,39 @@ const ASSETS = [
   './js/views/home.js',
   './js/views/list.js',
   './js/views/tag.js',
-  './js/views/dash.js'
+  './js/views/dash.js',
+  './js/vendor/html5-qrcode.min.js',
+  './js/vendor/xlsx.full.min.js'
 ];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS)));
+  e.waitUntil(
+    caches.open(CACHE_VERSION).then(c =>
+      Promise.allSettled(ASSETS.map(a => c.add(a).catch(() => null)))
+    )
+  );
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => clients.claim()));
+  e.waitUntil(
+    caches.keys()
+      .then(ks => Promise.all(ks.filter(k => k !== CACHE_VERSION).map(k => caches.delete(k))))
+      .then(() => clients.claim())
+  );
 });
 
 self.addEventListener('fetch', e => {
-  const r = e.request, u = new URL(r.url);
-  if (r.method !== 'GET' || (u.origin !== location.origin && !u.host.includes('jsdelivr') && !u.host.includes('tailwindcss'))) return;
+  const r = e.request;
+  const u = new URL(r.url);
+  // Không bao giờ cache POST, API Apps Script hoặc request khác origin
+  if (r.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith(
     fetch(r).then(res => {
-      const cp = res.clone();
-      caches.open(C).then(c => c.put(r, cp));
+      if (res && res.ok) {
+        const cp = res.clone();
+        caches.open(CACHE_VERSION).then(c => c.put(r, cp));
+      }
       return res;
     }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match('./index.html')))
   );

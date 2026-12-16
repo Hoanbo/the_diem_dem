@@ -1,9 +1,9 @@
-import { $, LS, FIELDS, cleanId, state, baseUrl, pq, tagLink, projLink, localToday, normLoc, getQ, setQ, say, beep } from './store.js';
-import { run, askLogin, applyRole, ensureLogin, sync, syncOne } from './api.js';
+import { $, LS, CONFIG, FIELDS, state, baseUrl, pq, tagLink, projLink, localToday, normLoc, clearUserCache, getQ, setQ, say, beep, parseQrParams } from './store.js';
+import { run, askLogin, applyRole, ensureLogin, sync, syncOne, pingServer } from './api.js';
 import { syncSelect, stopScan, openScanTag, openSyncModal } from './ui.js';
 import { initHome } from './views/home.js';
 import { initList, renderList, listState } from './views/list.js';
-import { initTag, applyMode, save, doSave, saveC2, lookup, formFields, stepTag, onQtyInput, onBoxInput, showPhoto, resizeImg } from './views/tag.js';
+import { initTag, applyMode, save, doSave, saveC2, doApproveDiff, doReprintTag, lookup, formFields, stepTag, onQtyInput, onBoxInput, showPhoto, resizeImg } from './views/tag.js';
 import { initDash, loadDash, dashState } from './views/dash.js';
 
 export function navigate(url) {
@@ -14,18 +14,23 @@ export function navigate(url) {
 }
 
 export function route() {
-  const p = new URLSearchParams(location.search);
-  const np = cleanId(p.get('p'));
-  if (np) { state.sheetId = np; LS.set('sheetId', np); }
-  state.tagId = cleanId(p.get('t'));
-  state.projId = (p.get('j') || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-  state.isDash = p.get('d') === '1';
+  const parsed = parseQrParams(location.search);
+  if (parsed.sheetId) { state.sheetId = parsed.sheetId; LS.set('sheetId', parsed.sheetId); }
+  state.tagId = parsed.tagId;
+  state.projId = parsed.projId;
+  state.isDash = parsed.isDash;
 
   ['homeView', 'listView', 'tagView', 'dashView'].forEach(id => { $(id).style.display = 'none'; });
   $('stickyBar').style.display = 'none';
   document.querySelector('.wrap').classList.remove('wide');
   if (dashState.timer) { clearInterval(dashState.timer); dashState.timer = null; }
   $('dashLink').href = baseUrl() + '?' + (state.sheetId ? pq() + '&' : '') + 'd=1';
+
+  if (!state.sheetId) {
+    $('homeView').style.display = '';
+    $('projList').innerHTML = '<div class="card hint">Thiếu mã file dữ liệu (tham số <b>?p=...</b>). Vui lòng quét mã QR trên thẻ hoặc mở đường dẫn do Quản trị cung cấp.</div>';
+    return;
+  }
 
   if (state.isDash) return initDash();
   if (state.tagId) return initTag();
@@ -53,7 +58,18 @@ function bindEventsOnce() {
     if (await askLogin()) { applyRole(applyMode); beep(true); say('Đăng nhập thành công.', 'ok'); route(); }
   };
   $('btnLogout').onclick = () => {
-    state.session = null; LS.set('session', null); applyRole(applyMode); say('Đã đăng xuất.', 'ok'); route();
+    const qLen = getQ().length;
+    if (qLen > 0 && !confirm(`Còn ${qLen} thẻ chờ đồng bộ trong hàng đợi offline. Hàng đợi sẽ không bị xóa, nhưng bạn cần đăng nhập lại để đồng bộ. Tiếp tục đăng xuất?`)) {
+      return;
+    }
+    clearUserCache();
+    state.session = null;
+    state.cur = null;
+    state.allTags = [];
+    LS.set('session', null);
+    applyRole(applyMode);
+    say('Đã đăng xuất và xóa bộ nhớ đệm phiên.', 'ok');
+    route();
   };
   $('btnBossRe').onclick = () => { state.presetFlt = 're'; navigate(projLink('ALL')); };
   $('btnBossDiff').onclick = () => { state.presetFlt = 'diff'; navigate(projLink('ALL')); };
@@ -97,8 +113,15 @@ function bindEventsOnce() {
   $('item_code').addEventListener('change', lookup);
   $('location').addEventListener('change', () => {
     $('location').value = $('location').value.trim().toUpperCase();
-    $('locInfo').textContent = (state.cur && state.cur.location && normLoc($('location').value) !== normLoc(state.cur.location))
-      ? `Thẻ này đang ghi ở ${state.cur.location}. Lưu sẽ hỏi xác nhận chuyển vị trí.` : '';
+    const val = $('location').value, nVal = normLoc(val);
+    const msgs = [];
+    if (state.cur && state.cur.location && nVal !== normLoc(state.cur.location)) {
+      msgs.push(`Thẻ này đang ghi ở ${state.cur.location}. Lưu sẽ hỏi xác nhận chuyển vị trí.`);
+    }
+    if (val && state.locSuggestions && state.locSuggestions.length && !state.locSuggestions.some(l => normLoc(l) === nVal)) {
+      msgs.push(`Cảnh báo: vị trí "${val}" chưa có trong dữ liệu tồn kho.`);
+    }
+    $('locInfo').textContent = msgs.join(' ');
     if ($('item_code').value.trim()) lookup();
   });
   $('qty_counted').addEventListener('input', onQtyInput);
@@ -106,21 +129,31 @@ function bindEventsOnce() {
   $('loose').addEventListener('input', onBoxInput);
   $('btnToday').onclick = () => { $('last_count_date').value = localToday(); };
   $('btnRecount').onclick = () => {
-    if (!confirm('Đếm lại: mở khóa thẻ, xóa số thực tế và số lần 2. Tiếp tục?')) return;
-    const f = formFields(); f.qty_counted = ''; doSave(f, 'ĐẾM LẠI');
+    const reason = prompt('Đếm lại: mở khóa thẻ, xóa số thực tế và số lần 2.\nBắt buộc nhập lý do:');
+    if (reason === null) return;
+    if (!reason.trim()) return say('Vui lòng nhập lý do khi Đếm lại.', 'err');
+    const f = formFields(); f.qty_counted = ''; doSave(f, 'ĐẾM LẠI', false, reason.trim());
   };
   $('btnClear').onclick = () => {
-    if (!confirm('Gỡ thẻ: Xóa toàn bộ dữ liệu SP hiện tại để dùng cho mã khác?')) return;
-    doSave(Object.fromEntries(FIELDS.map(f => [f, ''])), 'GỠ THẺ');
+    const reason = prompt('Gỡ thẻ: Xóa toàn bộ dữ liệu sản phẩm hiện tại để dùng cho mã khác.\nBắt buộc nhập lý do:');
+    if (reason === null) return;
+    if (!reason.trim()) return say('Vui lòng nhập lý do khi Gỡ thẻ.', 'err');
+    doSave(Object.fromEntries(FIELDS.map(f => [f, ''])), 'GỠ THẺ', false, reason.trim());
   };
   $('c2Save').onclick = () => saveC2(false);
   $('c2Accept').onclick = () => saveC2(true);
+  if ($('btnApproveSave')) $('btnApproveSave').onclick = doApproveDiff;
+  if ($('btnReprint')) $('btnReprint').onclick = doReprintTag;
   $('photoIn').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (!(await ensureLogin())) return;
     try {
-      say('Đang tải ảnh...', 'info');
-      const r = await run('uploadPhoto', { tagId: state.tagId, data: await resizeImg(f) });
+      say('Đang nén và tải ảnh...', 'info');
+      const b64 = await resizeImg(f);
+      if (!b64 || b64.length > 2650000) {
+        return say('Ảnh sau nén vẫn vượt quá 2MB. Hãy chụp lại với độ phân giải thấp hơn.', 'err');
+      }
+      const r = await run('uploadPhoto', { tagId: state.tagId, data: b64 });
       state.cur.photo_url = r.url; showPhoto(); beep(true); say('Đã tải ảnh lên.', 'ok');
     } catch (er) {
       say(er.offline ? 'Cần có mạng để tải ảnh.' : (er.message || er), 'err');
@@ -132,8 +165,8 @@ function bindEventsOnce() {
 
   $('dmClose').onclick = () => { $('dashModal').style.display = 'none'; };
   $('dashModal').onclick = ev => { if (ev.target === $('dashModal')) $('dashModal').style.display = 'none'; };
-  $('dashProj').onchange = () => { dashState.proj = $('dashProj').value; loadDash(false); };
-  $('btnDashRefresh').onclick = () => loadDash(false);
+  $('dashProj').onchange = () => { dashState.proj = $('dashProj').value; loadDash(false, false); };
+  $('btnDashRefresh').onclick = () => loadDash(false, true);
 
   $('sync').onclick = openSyncModal;
   $('syncClose').onclick = () => { $('syncModal').style.display = 'none'; };
@@ -150,12 +183,33 @@ function bindEventsOnce() {
   window.addEventListener('popstate', route);
 }
 
+let idleTimer = null;
+function resetIdleTimer() {
+  if (idleTimer) clearTimeout(idleTimer);
+  const mins = Number(CONFIG.IDLE_TIMEOUT_MIN) || 30;
+  idleTimer = setTimeout(() => {
+    if (!state.session) return;
+    clearUserCache();
+    state.session = null;
+    state.cur = null;
+    state.allTags = [];
+    LS.set('session', null);
+    applyRole(applyMode);
+    setQ(getQ());
+    say(`Tự động đăng xuất sau ${mins} phút không thao tác.`, 'info');
+    route();
+  }, mins * 60000);
+}
+
 function init() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   bindEventsOnce();
+  ['click', 'keydown', 'touchstart', 'pointerdown'].forEach(ev => window.addEventListener(ev, resetIdleTimer, { passive: true }));
+  resetIdleTimer();
   setQ(getQ());
   applyRole(applyMode);
   sync(false, openSyncModal);
+  pingServer();
   route();
 }
 

@@ -6,9 +6,7 @@
 <meta name="theme-color" content="#0b6bcb">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b6bcb'/%3E%3Cpath d='M16 34l10 10 22-24' stroke='white' stroke-width='7' fill='none'/%3E%3C/svg%3E">
-<title>Thẻ kiểm đếm QR</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config = { corePlugins: { preflight: false } };</script>
+<title>Hệ thống Thẻ Kiểm Đếm QR</title>
 <link rel="stylesheet" href="index.css">
 </head>
 <body>
@@ -84,7 +82,8 @@
     <div class="card">
       <fieldset id="main">
         <label for="location">Vị trí thực tế (Location)</label>
-        <input id="location" placeholder="vd R04-A-07" autocapitalize="characters">
+        <input id="location" list="locList" placeholder="vd 04-A-07" autocapitalize="characters">
+        <datalist id="locList"></datalist>
         <div id="locInfo" class="hint"></div>
         <label for="item_code">Mã sản phẩm</label>
         <div class="row">
@@ -139,6 +138,20 @@
       <button id="c2Accept" type="button" style="display:none;margin-top:8px;width:100%">Chấp nhận số lần 2 làm kết quả</button>
     </div>
 
+    <div class="card" id="approveCard" style="display:none">
+      <b>Duyệt chênh lệch &amp; In lại thẻ</b>
+      <div id="approveInfo" class="hint"></div>
+      <div class="row" style="margin-top:8px">
+        <select id="approveStatus"><option value="Đã duyệt">Đã duyệt</option><option value="Điều chỉnh">Điều chỉnh</option></select>
+        <input id="approveAdjQty" type="number" min="0" placeholder="SL điều chỉnh..." style="display:none;max-width:160px">
+      </div>
+      <input id="approveReason" placeholder="Bắt buộc nhập lý do duyệt / điều chỉnh..." style="margin-top:8px">
+      <div class="row" style="margin-top:8px">
+        <button id="btnApproveSave" class="primary" type="button">Lưu duyệt</button>
+        <button id="btnReprint" type="button" style="display:none">🔁 In lại thẻ này</button>
+      </div>
+    </div>
+
     <details class="acc" id="othersCard" style="display:none">
       <summary><span id="othersTitle">📍 Các vị trí khác của mã này</span></summary>
       <div class="acc-body">
@@ -161,12 +174,13 @@
         <select id="dashProj" style="display:none"><option value="ALL">Tất cả dự án</option></select>
         <button id="btnDashRefresh" type="button" class="btn-refresh">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-          <span>Làm mới</span>
+          <span>Làm mới ngay</span>
         </button>
       </div>
     </div>
     <div id="dash"></div>
   </div>
+  <footer id="appFooter" class="hint" style="text-align:center;margin:20px 0 8px;font-size:12px">Hệ thống Thẻ Kiểm Đếm QR</footer>
 </div>
 
 <div id="dashModal" class="ov"><div class="box" style="max-width:520px;max-height:82vh;display:flex;flex-direction:column">
@@ -175,10 +189,21 @@
 </div></div>
 
 <div id="loginBox" class="ov"><div class="box">
-  <b>Nhập PIN của bạn</b>
-  <input id="loginPin" type="password" inputmode="numeric" autocomplete="off" style="margin-top:10px" placeholder="PIN">
+  <b>Đăng nhập hệ thống</b>
+  <input id="loginName" type="text" autocomplete="username" style="margin-top:10px" placeholder="Tên tài khoản">
+  <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" style="margin-top:8px" placeholder="Mã PIN (tối thiểu 6 chữ số)">
   <div id="loginErr" class="hint" style="color:var(--bad)"></div>
   <div class="row" style="margin-top:12px"><button id="loginCancel" type="button">Hủy</button><button id="loginOk" class="primary" type="button">Đăng nhập</button></div>
+</div></div>
+
+<div id="changePinBox" class="ov"><div class="box">
+  <b>Đổi mã PIN lần đăng nhập đầu tiên</b>
+  <div class="hint" style="margin-top:4px">Mã PIN mới phải gồm ít nhất 6 chữ số và khác PIN cũ.</div>
+  <input id="cpOld" type="password" inputmode="numeric" autocomplete="off" style="margin-top:10px" placeholder="Mã PIN hiện tại">
+  <input id="cpNew" type="password" inputmode="numeric" autocomplete="off" style="margin-top:8px" placeholder="Mã PIN mới (tối thiểu 6 chữ số)">
+  <input id="cpNew2" type="password" inputmode="numeric" autocomplete="off" style="margin-top:8px" placeholder="Nhập lại mã PIN mới">
+  <div id="cpErr" class="hint" style="color:var(--bad)"></div>
+  <div class="row" style="margin-top:12px"><button id="cpOk" class="primary" type="button">Lưu mã PIN mới</button></div>
 </div></div>
 
 <div id="scanBox" class="ov"><div class="box">

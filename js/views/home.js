@@ -1,5 +1,5 @@
-import { $, esc, state, isBoss, projLink, getCached, skelCards, say } from '../store.js';
-import { run } from '../api.js';
+import { $, esc, state, isBoss, can, ROLE_LABELS, projLink, getCached, skelCards, say } from '../store.js';
+import { run, askLogin } from '../api.js';
 
 export function renderProjects(list) {
   if (!list || !list.length) {
@@ -20,10 +20,10 @@ export function renderProjects(list) {
 }
 
 export async function initHome() {
-  const boss = isBoss();
+  const boss = can('view_dashboard');
   $('title').textContent = boss ? 'Quản trị kiểm kê' : 'Chọn dự án';
   $('chip').style.display = boss ? '' : 'none';
-  if (boss) { $('chip').textContent = 'SUPERVISOR'; $('chip').className = 'chip proj'; }
+  if (boss) { $('chip').textContent = ROLE_LABELS[state.session.role] || 'Giám sát'; $('chip').className = 'chip proj'; }
   if ($('bossHero')) $('bossHero').style.display = boss ? '' : 'none';
   $('homeView').style.display = '';
   const cached = getCached('getProjectList');
@@ -32,6 +32,11 @@ export async function initHome() {
   try {
     renderProjects(await run('getProjectList'));
   } catch (e) {
+    if (e.needLogin) {
+      $('projList').innerHTML = '<div class="card hint">Vui lòng bấm <b>🔑 Đăng nhập</b> và nhập mã PIN để xem danh sách dự án.</div>';
+      if (await askLogin()) return state.route();
+      return;
+    }
     if (!cached) { $('projList').innerHTML = ''; say(e.message || e, 'err'); }
   }
 }

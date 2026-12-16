@@ -1,4 +1,5 @@
-import { $, esc, cleanId, state, tagLink, getQ, say, beep } from './store.js';
+import { $, esc, state, isBoss, can, tagLink, getQ, say, beep, parseQrParams } from './store.js';
+import { run } from './api.js';
 
 export function syncSelect(id) {
   const sel = $(id);
@@ -57,7 +58,7 @@ function loadScanLib() {
   return new Promise((ok, no) => {
     if (window.Html5Qrcode) return ok();
     const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    s.src = './js/vendor/html5-qrcode.min.js';
     s.onload = ok;
     s.onerror = () => no(new Error('Không tải được thư viện quét (cần mạng lần đầu).'));
     document.head.appendChild(s);
@@ -83,14 +84,9 @@ export function stopScan() {
 }
 
 export function parseTag(txt) {
-  try {
-    const u = new URL(txt);
-    if (u.origin === location.origin && u.searchParams.get('t')) return { url: txt };
-    const t = u.searchParams.get('t');
-    if (t) return { id: cleanId(t) };
-  } catch (e) {}
-  const m = String(txt).trim().toUpperCase().match(/^[A-Z0-9]+-\d+$/);
-  return m ? { id: m[0] } : null;
+  const p = parseQrParams(txt);
+  if (p.tagId) return { id: p.tagId, proj: p.projId, sheetId: p.sheetId };
+  return null;
 }
 
 export function openScanTag() {
@@ -98,12 +94,7 @@ export function openScanTag() {
     const r = parseTag(txt);
     if (!r) { beep(false); return say('Mã QR không phải thẻ kiểm đếm.', 'err'); }
     beep(true);
-    if (r.url) {
-      try { const u = new URL(r.url); if (u.origin === location.origin) { state.navigate(r.url); return; } } catch (e) {}
-      location.href = r.url;
-    } else {
-      state.navigate(tagLink(r.id));
-    }
+    state.navigate(tagLink(r.id, r.proj));
   });
 }
 
@@ -112,27 +103,46 @@ export function driveImgUrl(url) {
   return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1200` : url;
 }
 
-export function openLightbox(url) {
+export async function openLightbox(url, tagId) {
   if (!url) return;
+  $('photoModal').style.display = 'flex';
+  if (String(url).startsWith('drive:') && tagId) {
+    $('pmImg').src = '';
+    $('pmLink').style.display = 'none';
+    try {
+      const r = await run('getPhoto', tagId);
+      $('pmImg').src = r.dataUri;
+    } catch (e) {
+      $('photoModal').style.display = 'none';
+      say(e.message || 'Không tải được ảnh.', 'err');
+    }
+    return;
+  }
+  $('pmLink').style.display = '';
   $('pmImg').src = driveImgUrl(url);
   $('pmLink').href = url;
-  $('photoModal').style.display = 'flex';
 }
 
 export function openSyncModal() {
   const q = getQ();
+  const curName = state.session ? state.session.name.toLowerCase() : '';
   $('syncCnt').textContent = q.length;
-  $('syncBody').innerHTML = q.length ? q.map((item, idx) => `
-    <div class="diff-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+  $('syncBody').innerHTML = q.length ? q.map((item, idx) => {
+    const otherOwner = item.userName && curName && item.userName.toLowerCase() !== curName;
+    const otherSheet = item.sheetId && state.sheetId && item.sheetId !== state.sheetId;
+    const lockedOwner = otherOwner || otherSheet;
+    return `<div class="diff-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
       <div style="min-width:0;flex:1">
-        <b>${esc(item.p.tagId)}</b> <span class="hint">(${esc(item.p.action)})</span>
+        <b>${esc(item.p.tagId)}</b> <span class="hint">(${esc(item.p.action)}${item.userName ? ' · ' + esc(item.userName) : ''})</span>
         <div class="hint">SL: ${esc(item.p.fields.qty_counted || '-')} · Vị trí: ${esc(item.p.fields.location || '-')}</div>
+        ${lockedOwner ? `<div class="hint" style="color:var(--warn)">🔒 Chờ tài khoản ${esc(item.userName || 'chủ phiên')} đăng nhập đúng file để đồng bộ</div>` : ''}
         ${item.err ? `<div class="hint" style="color:var(--bad)">${esc(item.err)}</div>` : ''}
       </div>
       <div style="display:flex;gap:5px;flex:0 0 auto">
-        <button type="button" style="padding:4px 9px;font-size:11px;font-weight:600;color:var(--brand)" data-retryq="${idx}">${item.err && item.p.version === null ? 'Ghi đè' : 'Thử lại'}</button>
+        ${(!lockedOwner && (!item.conflict || can('approve_diff'))) ? `<button type="button" style="padding:4px 9px;font-size:11px;font-weight:600;color:var(--brand)" data-retryq="${idx}">${item.conflict ? 'Ghi đè' : 'Thử lại'}</button>` : ''}
         <button type="button" class="danger" style="padding:4px 8px;font-size:11px" data-delq="${idx}">Xóa</button>
       </div>
-    </div>`).join('') : '<div class="hint">Không có thẻ nào đang chờ đồng bộ.</div>';
+    </div>`;
+  }).join('') : '<div class="hint">Không có thẻ nào đang chờ đồng bộ.</div>';
   $('syncModal').style.display = 'flex';
 }
