@@ -475,7 +475,7 @@ def build_doc2():
 
     # --- PHẦN C ---
     add_h1(doc, "4. Phần C — Hướng dẫn cho Quản trị trên Google Sheet")
-    p_c = doc.add_paragraph("Các thao tác dưới đây thực hiện trực tiếp trong menu 'Thẻ kiểm đếm 📱' trên Google Sheet (<LINK_SHEET>). Menu tự động hiển thị theo vai trò email người mở Sheet: Quản trị thấy đủ toàn bộ menu; Giám sát chỉ thấy nhóm In QR và Làm mới báo cáo; Nhân viên không thấy menu.")
+    p_c = doc.add_paragraph("Các thao tác dưới đây thực hiện trực tiếp trong menu 'Thẻ kiểm đếm 📱' trên Google Sheet (<LINK_SHEET>). Menu luôn hiển thị đầy đủ ngay khi mở Sheet; khi bấm từng chức năng, hệ thống tự kiểm tra quyền theo tài khoản Google (Quản trị được chạy toàn bộ; Giám sát chỉ chạy được nhóm In QR và Làm mới báo cáo; Nhân viên không có quyền chạy lệnh trên Sheet).")
     p_c.paragraph_format.space_after = Pt(4)
 
     menu_guide = [
@@ -486,7 +486,7 @@ def build_doc2():
         ("🔐 Đăng ký file vào ALLOWED_SHEETS: ", "Chạy một lần sau khi cài đặt để cấp phép cho trang web được phép truy cập vào file Google Sheet này."),
         ("📦 Chạy Migrate dữ liệu an toàn: ", "Chạy sau khi nâng cấp sổ dữ liệu để tự sao lưu Drive, đồng bộ cột, chuẩn hóa định dạng chống công thức lạ và đánh dấu thẻ đã in. Có thể chạy lại nhiều lần an toàn."),
         ("📥 Cập nhật tồn kho từ sheet: ", "Nạp số lượng tồn kho mới nhất vào các thẻ chưa đếm và cập nhật cột tồn kho hiện tại cho thẻ đã đếm. Trước khi ghi, hệ thống tự kiểm tra lỗi từng dòng (trùng vị trí+mã, sai số, trống ô) — dự án nào lỗi sẽ bỏ qua và báo rõ, các dự án hợp lệ vẫn nhập bình thường."),
-        ("🖨️ In mã QR... / ⚡ In mã QR (nhập nhanh) / 🔁 In lại 1 thẻ hỏng / mất: ", "Tạo bản in trên tab In_QR theo khổ A4 dọc (2 thẻ/trang) hoặc A5 ngang (1 thẻ/trang). Tối đa 200 thẻ mỗi lần in. Nếu số thẻ cần in vượt số thẻ đang có, hệ thống hỏi xác nhận tạo thêm thẻ trống. Khi in lại 1 thẻ hỏng/mất, hệ thống giữ nguyên mã thẻ cũ và ghi lịch sử."),
+        ("🖨️ In mã QR... / ⚡ In mã QR (nhập nhanh) / 🔁 In lại 1 thẻ hỏng / mất: ", "Tạo bản in trên tab In_QR theo khổ A4 dọc (2 thẻ/trang) hoặc A5 ngang (1 thẻ/trang). Tối đa 200 thẻ mỗi lần in. Nếu số thẻ cần in vượt số thẻ đang có, hệ thống hỏi xác nhận tạo thêm thẻ trống. Khi in lại 1 thẻ hỏng/mất, hệ thống giữ nguyên mã thẻ cũ và ghi lịch sử. Mẹo tốc độ: nếu cần in gấp hàng loạt đợt đầu (50–200 thẻ trong 2–3 giây), đổi cấu hình qr_mode sang external; khi muốn lưu ảnh QR cố định trên Drive thì giữ drive_cache."),
         ("➕ Thêm dự án mới & 🔖 Tạo thêm thẻ trống: ", "Khai báo thêm kho/dự án (chọn sheet tồn kho có sẵn hoặc tạo mới) và tạo thêm tối đa 2.000 thẻ trống mỗi lần."),
         ("🔒 Chốt lại SUM cho thẻ đã đếm: ", "Dùng khi có thẻ cảnh báo 'Invent đổi sau khi kiểm' và cần cập nhật lại SUM đã chốt theo tồn kho hiện tại cho toàn bộ thẻ cùng nhóm."),
         ("⏱️ Đặt mốc cắt tồn kho (Cut-off): ", "Ghi nhận mốc thời gian chốt tồn kho đầu kỳ; nếu ai nhập tồn kho sau mốc này, hệ thống sẽ hiện hộp thoại cảnh báo."),
@@ -649,7 +649,7 @@ def build_doc3():
             ["pin_min_length / token_ttl_hours", "6 / 12", "Độ dài tối thiểu của PIN và thời hạn sống của token HMAC (giờ)."],
             ["dash_cache_sec", "45", "Thời gian cache getDashboard trên ScriptCache (giây), giới hạn kích thước < 98KB."],
             ["debug", "Không", "Ghi thời gian thực thi (ms) của getTag, saveTag, getTagListV2_ vào Logger."],
-            ["qr_mode", "drive_cache", "drive_cache (tải 1 lần lưu Drive theo lô 20) hoặc external (dự phòng)."],
+            ["qr_mode", "drive_cache", "drive_cache (lưu ảnh QR trên Drive theo lô 20, cấp quyền 1 lần ở cấp thư mục + ghi cột ảnh bằng 1 lệnh setValues) hoặc external (tạo trực tiếp =IMAGE(...) trong ~2–3 giây)."],
         ],
         [4.8, 3.6, 8.8],
     )
@@ -677,7 +677,7 @@ def build_doc3():
     add_bullet(doc, "Băm PIN & Token phiên: ", "PIN băm bằng HMAC-SHA256(salt + ':' + pin, PIN_PEPPER); PIN_PEPPER và TOKEN_HMAC_SECRET tạo 1 lần dưới LockService trong setup/migrate và lưu ScriptProperties (doPost chỉ đọc). Token ký HMAC-SHA256 mang trường pv (8 ký tự cuối hash PIN) nên đổi/đặt lại PIN lập tức vô hiệu token cũ. Chặn PIN yếu (lặp, liên tiếp, blocklist phổ biến, ngày sinh ddmmyy) và tính băm giả cho tài khoản không tồn tại.")
     add_bullet(doc, "Giới hạn thử sai & Nhật ký bảo mật: ", "Khóa 10 phút sau 5 lần sai/tài khoản; bộ đếm toàn cục cố định 60 lần sai/10 phút (không giữ LockService) chỉ chặn tài khoản không tồn tại hoặc đang có lượt sai. logSecurity_ có throttle tối đa 1 dòng/sự kiện/tài khoản/phút và 200 dòng/giờ.")
     add_bullet(doc, "Đếm mù tuyệt đối & Chống Formula Injection: ", "Mọi trường hệ thống, trạng thái nhóm và số đếm người khác bị lọc ở BE (clean_, historyForRole_, lookupItem); COUNTER bị giới hạn 1 lượt ghi/thẻ/vòng. Mọi dữ liệu chuỗi ghi vào Sheet đều qua setValuesSafe_/setValueSafe_ (luôn tiền tố hóa = + - @ \\t \\r); scanFormulas_() phát hiện mọi công thức ngoài danh sách cho phép.")
-    add_bullet(doc, "Bảo vệ Sheet & Header Netlify: ", "doPost kiểm tra ALLOWED_SHEETS; menu onOpen() và requireMenuRole_() áp dụng fail-closed khi có email ADMIN (có emergencyOpenMenuBypass() 5 phút ghi nhật ký). Nguyên tắc bắt buộc: chỉ chia sẻ quyền Editor Google Sheet cho ADMIN. netlify.toml cấu hình CSP chặt (script-src 'self', connect-src chỉ tới script.google.com/script.googleusercontent.com), X-Frame-Options: DENY, Permissions-Policy: camera=(self), /sw.js no-cache.")
+    add_bullet(doc, "Bảo vệ Sheet & Header Netlify: ", "doPost kiểm tra ALLOWED_SHEETS; menu onOpen() luôn hiển thị đầy đủ để tránh lỗi ẩn email ở AuthMode.LIMITED, còn requireMenuRole_() áp dụng fail-closed khi bấm từng nút khi đã có email ADMIN (có emergencyOpenMenuBypass() 5 phút ghi nhật ký). Nguyên tắc bắt buộc: chỉ chia sẻ quyền Editor Google Sheet cho ADMIN. netlify.toml cấu hình CSP chặt (script-src 'self' không dùng unsafe-eval; bộ tính biểu thức số lượng evalQtyExpression dùng parser toán học thuần, connect-src chỉ tới script.google.com/script.googleusercontent.com), X-Frame-Options: DENY, Permissions-Policy: camera=(self), /sw.js no-cache.")
 
     add_h1(doc, "7. Hướng dẫn triển khai từng bước và kế hoạch quay lui")
     deploy_steps = [
