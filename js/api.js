@@ -10,7 +10,7 @@ export function setOffline(v) {
 
 export function applyRole(onApplyTagMode) {
   const roleLbl = state.session ? (ROLE_LABELS[state.session.role] || state.session.role) : '';
-  $('who').textContent = state.session ? `👤 ${state.session.name} (${roleLbl})` : 'Chưa đăng nhập';
+  $('who').textContent = state.session ? `👤 ${state.session.name} (${roleLbl})` : 'Chưa đăng nhập (chỉ xem)';
   $('btnLogin').style.display = state.session ? 'none' : '';
   $('btnLogout').style.display = state.session ? '' : 'none';
   if ($('bossHero')) $('bossHero').style.display = can('view_dashboard') ? '' : 'none';

@@ -41,6 +41,9 @@ export function updateVariance() {
 
 function renderBanners(tag) {
   const b = [];
+  if (!state.session) {
+    b.push('<div class="banner" style="background:#f8fafc;border-color:#cbd5e1;color:#334155">👁 Chế độ chỉ xem (chưa đăng nhập). Bấm <b>🔑 Đăng nhập</b> ở góc trên để đếm hoặc chỉnh sửa thẻ.</div>');
+  }
   if (isPeriodLocked()) {
     b.push(`<div class="banner" style="background:#fef2f2;border-color:#fca5a5;color:#991b1b">🔒 Kỳ kiểm kê ${esc(state.session.period || '')} đã khóa — chỉ xem, không thể lưu hay tải ảnh.</div>`);
   }
@@ -62,27 +65,28 @@ function renderBanners(tag) {
 export function applyMode() {
   const cur = state.cur;
   if (!cur) return;
+  const guest = !state.session;
   const boss = isBoss(), periodLocked = isPeriodLocked();
-  const need2 = !!(cur.needsRecount || cur.needs2);
-  const re2 = !boss && need2, has2 = cur.qty_count2 !== '' && cur.qty_count2 != null;
+  const need2 = !guest && !!(cur.needsRecount || cur.needs2);
+  const re2 = !guest && !boss && need2, has2 = cur.qty_count2 !== '' && cur.qty_count2 != null;
   const isOwn = state.session && String(cur.count1_by || '').trim() === state.session.name;
   const lockedBy2 = !can('approve_count2') && (need2 || cur.count2_state === 'Chờ Giám sát duyệt' || has2 || !!cur.approval_status);
-  $('main').disabled = periodLocked || re2 || lockedBy2;
-  $('stickyBar').style.display = (state.tagId && !periodLocked && !re2 && !lockedBy2) ? 'flex' : 'none';
-  if ($('photoIn')) $('photoIn').disabled = periodLocked;
-  if ($('c2Save')) $('c2Save').disabled = periodLocked;
-  if ($('c2Accept')) $('c2Accept').disabled = periodLocked;
+  $('main').disabled = guest || periodLocked || re2 || lockedBy2;
+  $('stickyBar').style.display = (state.tagId && !guest && !periodLocked && !re2 && !lockedBy2) ? 'flex' : 'none';
+  if ($('photoIn')) $('photoIn').disabled = guest || periodLocked;
+  if ($('c2Save')) $('c2Save').disabled = guest || periodLocked;
+  if ($('c2Accept')) $('c2Accept').disabled = guest || periodLocked;
   const order = JSON.parse(sessionStorage.getItem('order') || '[]');
   const idx = order.findIndex(x => x[0] === state.tagId);
   $('btnStickyNext').style.display = (idx >= 0 && idx < order.length - 1) ? '' : 'none';
   $('btnPrevTag').style.display = (idx > 0) ? '' : 'none';
   $('btnNextTag').style.display = (idx >= 0 && idx < order.length - 1) ? '' : 'none';
-  const canRecount = !periodLocked && !lockedBy2 && isCounted(cur) && (can('recount_any') || (can('recount_own') && isOwn));
+  const canRecount = !guest && !periodLocked && !lockedBy2 && isCounted(cur) && (can('recount_any') || (can('recount_own') && isOwn));
   $('btnRecount').style.display = canRecount ? '' : 'none';
-  $('btnClear').style.display = (!periodLocked && can('clear_tag')) ? '' : 'none';
+  $('btnClear').style.display = (!guest && !periodLocked && can('clear_tag')) ? '' : 'none';
   $('sysBox').style.display = boss ? '' : 'none';
-  const showIn = !periodLocked && (re2 || (boss && isCounted(cur) && !has2));
-  $('c2Card').style.display = (showIn || (boss && has2)) ? '' : 'none';
+  const showIn = !guest && !periodLocked && (re2 || (boss && isCounted(cur) && !has2));
+  $('c2Card').style.display = (!guest && (showIn || (boss && has2))) ? '' : 'none';
   $('c2In').style.display = showIn ? '' : 'none';
   $('c2Accept').style.display = (!periodLocked && can('approve_count2') && has2) ? '' : 'none';
   $('c2Info').textContent = boss
@@ -108,6 +112,10 @@ export function applyMode() {
 export function showPhoto() {
   const cur = state.cur;
   if (cur && cur.photo_url) {
+    if (!state.session) {
+      $('photoLink').textContent = 'Có ảnh đính kèm (đăng nhập để xem ảnh).';
+      return;
+    }
     $('photoLink').innerHTML = `<button type="button" id="btnViewPhoto" style="padding:5px 10px;font-size:12px;font-weight:600;color:var(--brand)">🖼 Xem ảnh đã chụp</button>`;
     $('btnViewPhoto').onclick = () => openLightbox(cur.photo_url, state.tagId);
   } else {
