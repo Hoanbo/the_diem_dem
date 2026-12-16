@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'kiemdem-2.1.2-4';
+const CACHE_VERSION = 'kiemdem-2.1.2-5';
 const ASSETS = [
   './',
   './index.html',

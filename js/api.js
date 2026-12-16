@@ -19,7 +19,12 @@ export function applyRole(onApplyTagMode) {
   if (ft) {
     const perCode = state.periodCode || (state.session && state.session.period) || '';
     const perSt = state.periodStatus || (state.session && state.session.periodStatus) || '';
-    const perTxt = perCode ? ` · Kỳ ${perCode} (${perSt || 'Mở'})` : '';
+    let perTxt = '';
+    if (perCode === 'Hằng ngày') {
+      perTxt = perSt === 'Đã khóa' ? ' · Kiểm đếm hằng ngày (Đã khóa)' : ' · Kiểm đếm hằng ngày';
+    } else if (perCode) {
+      perTxt = ` · Kỳ ${perCode} (${perSt || 'Mở'})`;
+    }
     ft.textContent = `${CONFIG.APP_NAME || 'Hệ thống Thẻ Kiểm Đếm QR'}${perTxt}`;
   }
   if (state.cur && onApplyTagMode) onApplyTagMode();
