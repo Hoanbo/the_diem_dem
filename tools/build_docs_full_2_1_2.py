@@ -261,25 +261,81 @@ def remove_element(elm):
 
 
 def add_auth_first_time_section(doc, is_it=False):
-    """Mục 6.0: Hướng dẫn 4 bước cấp quyền Google Sheet lần đầu kèm 4 ảnh thực tế."""
+    """Mục 6.0: Phân quyền hiển thị menu theo vai trò Email (ADMIN 15 nút / SUP 3 nút / Khác 0 nút) + 4 bước cấp quyền lần đầu."""
     p_61 = find_para(doc, "6.1. Nhóm nút tác vụ hằng ngày")
     prev_61 = p_61._p.getprevious()
+
     cur = insert_heading_after(
         prev_61,
-        "6.0. Cấp quyền chạy lệnh lần đầu trên Google Sheet",
+        "6.0. Phân quyền hiển thị Menu theo Email & Cấp quyền chạy lệnh lần đầu",
         level=2,
         doc=doc,
     )._p
-    intro = (
-        "Menu \"Thẻ kiểm đếm 📱\" luôn hiển thị đầy đủ ngay khi mở file Google Sheet. "
-        "Khi Quản trị hoặc Giám sát lần đầu tiên bấm bất kỳ nút nào trong menu trên một tài khoản Google mới, "
-        "Google sẽ yêu cầu xác nhận ủy quyền chạy tập lệnh 1 lần duy nhất theo 4 bước:"
+    intro_role = (
+        "Menu \"Thẻ kiểm đếm 📱\" tự động hiển thị theo vai trò email người mở file Google Sheet (được kích hoạt bằng trigger tự động khi Quản trị chạy Cài đặt):"
         if not is_it
-        else "Menu onOpen() luôn hiển thị đầy đủ ngay khi mở Sheet (tránh lỗi Google ẩn email ở AuthMode.LIMITED); "
-        "mọi nút bấm đều kiểm tra quyền thật qua requireMenuRole_() ở AuthMode.FULL. Lần đầu tài khoản Google kích hoạt lệnh, "
-        "Google OAuth sẽ hiển thị 4 bước cấp quyền (chỉ làm 1 lần duy nhất):"
+        else "Menu \"Thẻ kiểm đếm 📱\" được dựng bởi Installable Trigger onOpenInstalled_() (đăng ký qua setup() hoặc installMenuTrigger()) kết hợp kiểm tra quyền fail-closed tại requireMenuRole_() ở AuthMode.FULL:"
     )
-    cur = insert_paragraph_after(cur, intro, style="Normal", doc=doc, before_pt=0, after_pt=5, line_mult=1.2)._p
+    cur = insert_paragraph_after(cur, intro_role, style="Normal", doc=doc, before_pt=0, after_pt=5, line_mult=1.2)._p
+    cur = add_simple_table_after(
+        cur,
+        ["Tài khoản mở Google Sheet", "Số nút hiển thị", "Chi tiết các nút & Quyền thực thi"],
+        [
+            ["Quản trị (ADMIN — có email trong sheet Người dùng)", "Đủ 15 nút", "4 nút chính + 4 nút 'Dự án & thẻ' + 3 nút 'Kỳ kiểm kê' + 4 nút 'Quản trị & Bảo trì'. Được chạy toàn bộ chức năng."],
+            ["Giám sát (SUPERVISOR — có email trong sheet Người dùng)", "Chỉ 3 nút", "Chỉ thấy: In mã QR..., In lại 1 thẻ hỏng/mất..., Làm mới Tổng quan + Đối soát. Ẩn hoàn toàn 12 nút Quản trị."],
+            ["Nhân viên (COUNTER) / Người xem (Viewer) / Email lạ", "0 nút (Ẩn hoàn toàn)", "Không hiển thị menu 'Thẻ kiểm đếm 📱' (với tài khoản Workspace hoặc quyền Viewer). Nếu Gmail cá nhân lạ có quyền Editor, 12 nút Quản trị bị ẩn và mọi lượt bấm vào 3 nút còn lại đều bị chặn ngay lập tức + ghi Nhật ký bảo mật."],
+        ],
+        [2.0, 1.15, 3.35],
+        doc=doc,
+    )
+    cur = add_image_with_caption(
+        cur,
+        IMG_212 / "sheet_menu_admin_tong.jpg",
+        "Menu 'Thẻ kiểm đếm 📱' khi mở bằng tài khoản Quản trị (ADMIN — hiển thị đủ 15 nút)",
+        width_in=6.0,
+        doc=doc,
+    )
+    cur = add_two_images_after(
+        cur,
+        IMG_212 / "sheet_menu_sup_3nut.jpg",
+        "Tài khoản Giám sát (SUPERVISOR): chỉ thấy đúng 3 nút",
+        IMG_212 / "sheet_menu_khong_quyen.png",
+        "Tài khoản không có quyền / Viewer: không hiển thị menu",
+        width_in=2.85,
+        doc=doc,
+    )
+    cur = add_two_images_after(
+        cur,
+        IMG_212 / "sheet_menu_du_an_the.png",
+        "Nhánh '📁 Dự án & thẻ' (4 nút — chỉ ADMIN)",
+        IMG_212 / "sheet_menu_ky_kiem_ke.png",
+        "Nhánh '📅 Kỳ kiểm kê' (3 nút — chỉ ADMIN)",
+        width_in=2.85,
+        doc=doc,
+    )
+    cur = add_two_images_after(
+        cur,
+        IMG_212 / "sheet_menu_quan_tri.png",
+        "Nhánh '⚙️ Quản trị & Bảo trì' (4 nút — chỉ ADMIN)",
+        IMG_212 / "sheet_khoa_nguoi_dung.png",
+        "Chức năng '🙈 Ẩn & khóa bảo vệ sheet Người dùng' (biểu tượng ổ khóa 🔒)",
+        width_in=2.85,
+        doc=doc,
+    )
+
+    cur = add_callout_after(
+        cur,
+        "Cách Quản trị (ADMIN) mở lại sheet 'Người dùng' đã ẩn & khóa để chỉnh sửa",
+        "• Cách 1 (Nhanh nhất — không cần hiện tab): Để thêm người mới, đổi vai trò, đổi email hoặc cấp lại PIN, chỉ cần bấm '⚙️ Quản trị & Bảo trì → ➕ Thêm / đặt lại PIN người dùng' và nhập cùng tên tài khoản — hệ thống tự cập nhật thẳng vào sheet kể cả khi đang ẩn.\n"
+        "• Cách 2 (Mở tab để xem / chuyển trạng thái 'Ngừng' / xóa tài khoản cũ): Trên thanh công cụ Google Sheet chọn Xem (View) → Trang tính ẩn (Hidden sheets) → chọn 'Người dùng' (hoặc bấm biểu tượng ☰ góc dưới bên trái cạnh dấu '+' → chọn 'Người dùng'). Vì bạn là Quản trị chủ file, bạn vẫn có quyền sửa trực tiếp dù tab có ổ khóa 🔒 (ổ khóa chỉ chặn người khác sửa). Sửa xong bấm lại '🙈 Ẩn & khóa bảo vệ sheet Người dùng' để ẩn lại.",
+        kind="tip",
+        doc=doc,
+    )
+
+    intro = (
+        "Cấp quyền chạy lệnh lần đầu (chỉ làm 1 lần duy nhất): Khi lần đầu tiên bấm nút trên một tài khoản Google mới, Google yêu cầu xác nhận ủy quyền theo 4 bước:"
+    )
+    cur = insert_paragraph_after(cur, intro, style="Normal", doc=doc, before_pt=6, after_pt=5, line_mult=1.2)._p
     cur = add_bullets_after(
         cur,
         [
@@ -289,13 +345,6 @@ def add_auth_first_time_section(doc, is_it=False):
             ("Bước 4 — Cho phép quyền truy cập: ", "Tích chọn đủ các ô quyền → bấm Tiếp tục để hoàn tất."),
         ],
         doc,
-    )
-    cur = add_callout_after(
-        cur,
-        "Mẹo",
-        "Chỉ cần cấp quyền đúng 1 lần đầu tiên cho mỗi tài khoản Google. Sau khi bấm Tiếp tục ở Bước 4, bấm lại nút chức năng cần chạy — từ lần sau mọi nút sẽ chạy ngay lập tức. Lưu ý: chỉ chia sẻ quyền Chỉnh sửa file Google Sheet cho Quản trị viên; Nhân viên và Giám sát thao tác qua Web.",
-        kind="tip",
-        doc=doc,
     )
     cur = add_two_images_after(
         cur,
@@ -373,7 +422,7 @@ def build_executive_full():
         [
             "Cấu hình",
             "Hệ thống",
-            "Quản lý thông số kỳ kiểm kê (Mã kỳ, Trạng thái Mở/Đã khóa, Mốc cắt tồn kho), ngưỡng đếm lần 2 (2% / 1 đơn vị), giới hạn in/tạo thẻ và chế độ in QR.",
+            "Quản lý gọn 7 thông số nghiệp vụ: Chế độ hoạt động (Hằng ngày / Kỳ kiểm kê toàn kho), Tên kỳ kiểm kê, Trạng thái dữ liệu (Mở / Đã khóa), Mốc cắt tồn kho, Ngưỡng đếm lần 2 (2% / 1 đơn vị) và Chế độ in QR (external in nhanh 2–3 giây / drive_cache lưu Drive).",
         ],
     )
     add_styled_row(
@@ -408,7 +457,7 @@ def build_executive_full():
     cur = add_bullets_after(
         cur,
         [
-            ("Chế độ Chỉ xem (chưa đăng nhập): ", "Khi quét mã QR thẻ giấy hoặc mở link web mà chưa đăng nhập, màn hình tự động ở chế độ 'Chưa đăng nhập (chỉ xem)': xem được ngay danh sách dự án, thông tin sản phẩm, quy cách, số đã đếm và các vị trí khác của mã hàng (vẫn ẩn hoàn toàn số sổ sách hệ thống). Khi cần nhập hoặc sửa số liệu, bấm 🔑 Đăng nhập."),
+            ("Chế độ Chỉ xem (chưa đăng nhập): ", "Khi quét mã QR thẻ giấy hoặc mở link web mà chưa đăng nhập, màn hình tự động ở chế độ 'Chưa đăng nhập (chỉ xem)': xem được ngay danh sách dự án, thông tin sản phẩm, quy cách, số lượng thực tế đã đếm và các vị trí khác của mã hàng để đối chiếu nhanh (vẫn ẩn số tồn hệ thống và khóa toàn bộ chỉnh sửa). Khi cần nhập hoặc sửa số liệu, bấm 🔑 Đăng nhập."),
             ("Đăng nhập Tên tài khoản + mã PIN (tối thiểu 6 số): ", "Mỗi nhân sự được Quản trị cấp Tên tài khoản và mã PIN tạm 6 số. Ở lần đăng nhập đầu tiên, hệ thống bắt buộc đổi sang PIN cá nhân mới (chặn PIN yếu như 111111, 123456 hoặc dạng ngày sinh). Hệ thống tự khóa 10 phút nếu nhập sai 5 lần liên tiếp và tự đăng xuất sau 30 phút không thao tác."),
             ("Nhân viên kiểm kê (Đếm mù tuyệt đối): ", "Chỉ thấy danh sách dự án và thẻ cần đếm (ẩn Bảng Tổng quan). Hệ thống ẩn hoàn toàn số lượng sổ sách (SUM), chênh lệch (Thừa/Thiếu), trạng thái nhóm và số đếm lần 1 của người khác khi cần đếm lần 2. Mỗi nhân viên chỉ ghi 1 lần cho mỗi vòng đếm và nhận thông báo 'Đã ghi nhận' để đảm bảo đếm hoàn toàn khách quan."),
             ("Giám sát: ", "Xem đầy đủ số hệ thống (SUM), chênh lệch, lịch sử đếm lần 1 & lần 2; có quyền mở Bảng Tổng quan trực tiếp, Xuất Excel, Duyệt đếm lần 2, Duyệt chênh lệch / Điều chỉnh (nhập số điều chỉnh + lý do bắt buộc), Gỡ thẻ, Đếm lại thẻ bất kỳ và In lại 1 thẻ hỏng/mất."),
@@ -492,8 +541,8 @@ def build_executive_full():
     add_styled_row(t_tag_fields, ["Duyệt chênh lệch / Điều chỉnh & In lại thẻ", "Chỉ hiện với Giám sát / Quản trị: chọn 'Đã duyệt' hoặc 'Điều chỉnh' (kèm số điều chỉnh và lý do bắt buộc), hoặc bấm 'In lại 1 thẻ' khi thẻ giấy bị hỏng/mất."])
     add_styled_row(t_tag_fields, ["Đếm lại / Gỡ thẻ (bắt buộc lý do)", "Khi đổi số lượng, mã hàng hoặc vị trí trên thẻ đã đếm (hoặc bấm Gỡ thẻ), hệ thống yêu cầu nhập lý do bắt buộc và tự hủy trạng thái duyệt của cả nhóm để đảm bảo minh bạch."])
     add_styled_row(t_tag_fields, ["Chụp ảnh tự nén & phóng to", "Chụp ảnh hàng thực tế (tự nén gọn ≤ 1280px, lưu vào thư mục riêng trên Google Drive); chạm vào ảnh để xem phóng to ngay trên web."])
-    add_styled_row(t_tag_fields, ["Đổi vị trí tức thì", "Chạm vào 1 dòng trong mục 'Các vị trí khác' để chuyển vị trí ngay. Thẻ chưa đếm tự cập nhật SUM mới; thẻ đã đếm giữ nguyên SUM đã chốt và ghi lịch sử."])
-    add_styled_row(t_tag_fields, ["Trạng thái Kỳ kiểm kê", "Hiển thị mã kỳ và trạng thái (Mở / Đã khóa). Khi Quản trị đã khóa kỳ, toàn bộ nút Lưu / Đếm lại / Gỡ thẻ / Tải ảnh tự động khóa chỉ cho xem."])
+    add_styled_row(t_tag_fields, ["Xem các vị trí khác của mã hàng", "Chạm vào 1 dòng trong mục 'Các vị trí khác' để nhảy thẳng tới xem thẻ (nếu có 1 thẻ) hoặc danh sách các thẻ tại vị trí đó (không tự sửa tên vị trí của thẻ hiện tại)."])
+    add_styled_row(t_tag_fields, ["Chế độ Hằng ngày / Kỳ kiểm kê", "Chân trang hiển thị rõ 'Kiểm đếm hằng ngày' (mặc định) hoặc 'Kỳ <tên kỳ> (Mở / Đã khóa)'. Khi Quản trị đã khóa sổ, toàn bộ nút Lưu / Đếm lại / Gỡ thẻ / Tải ảnh tự động khóa chỉ cho xem."])
 
     p_42_end = find_para(doc, "Lịch sử gần đây: các thay đổi của thẻ lấy từ sheet History")
     cur = add_two_images_after(
@@ -542,41 +591,32 @@ def build_executive_full():
     p_64 = find_para(doc, '6.4. Bảng tra nhanh toàn bộ nút trong menu "Thẻ kiểm đếm')
     prev_64 = p_64._p.getprevious()
 
-    cur = insert_heading_after(prev_64, '6.3b. Menu con "📅 Kỳ kiểm kê (Quản trị)"', level=2, doc=doc)._p
+    cur = insert_heading_after(prev_64, '6.3b. Menu con "📅 Kỳ kiểm kê" & "⚙️ Quản trị & Bảo trì" (chỉ ADMIN)', level=2, doc=doc)._p
     cur = add_bullets_after(
         cur,
         [
-            ("⏱️ Đặt mốc cắt tồn kho (Cut-off): ", "Ghi nhận mốc thời gian chốt tồn kho đầu kỳ. Nếu sau mốc này có người nạp tồn kho mới, hệ thống sẽ hiện cảnh báo để tránh sai lệch dữ liệu giữa chừng."),
-            ("🔒 Khóa kỳ kiểm kê & Sao lưu: ", "Dùng khi kết thúc đợt kiểm kê. Hệ thống thống kê số thẻ chưa đếm / chờ đếm lần 2 / chờ duyệt, yêu cầu xác nhận 2 lần, tự động tạo 1 bản sao lưu an toàn vào Google Drive và khóa toàn bộ thao tác ghi (kể cả tự khôi phục nếu có ai sửa tay trực tiếp trên Sheet)."),
-            ("🔄 Mở kỳ kiểm kê mới: ", "Sao lưu dữ liệu kỳ cũ vào Drive, xóa trắng số lượng đếm để bắt đầu kỳ mới nhưng giữ nguyên toàn bộ mã thẻ QR đã in ngoài kho."),
+            ("🚀 Bắt đầu kỳ kiểm kê toàn kho: ", "Dùng khi bắt đầu đợt kiểm kê định kỳ (cuối tháng/quý/năm). Nhập tên kỳ (VD: KK-T12-2026), hệ thống tự ghi mốc cắt tồn kho và cho chọn sao lưu + đặt lại số đếm về trống (giữ nguyên mã thẻ QR đã in) hoặc giữ nguyên số đang có."),
+            ("🔒 Khóa sổ & Sao lưu kỳ kiểm kê: ", "Dùng khi kết thúc đợt kiểm kê. Thống kê số thẻ chưa đếm / chờ lần 2 / chờ duyệt, yêu cầu xác nhận 2 lần, tự tạo 1 bản sao lưu an toàn vào Google Drive và khóa toàn bộ thao tác ghi (kể cả tự khôi phục nếu có người sửa tay trên Sheet)."),
+            ("🔄 Về chế độ Kiểm đếm hằng ngày: ", "Mở khóa lại sau khi chốt sổ, xóa tên kỳ và mốc cắt tồn kho để kho tiếp tục kiểm đếm hằng ngày bình thường."),
+            ("➕ Thêm / đặt lại PIN người dùng: ", "Thêm nhân sự mới (Nhân viên / Giám sát / Quản trị) hoặc cấp lại PIN cho người quên (sinh PIN tạm 6 số hiện 1 lần, buộc đổi PIN cá nhân ở lần đăng nhập đầu). Hoạt động ngay cả khi tab Người dùng đang bị ẩn."),
+            ("🙈 Ẩn & khóa bảo vệ sheet Người dùng: ", "Ẩn tab Người dùng và đặt khóa bảo vệ chỉ cho Quản trị chủ file chỉnh sửa."),
+            ("🛠️ Cài đặt / Khởi tạo hệ thống: ", "Khởi tạo file lần đầu hoặc làm mới toàn bộ giao diện: tự động đăng ký quyền truy cập web (ALLOWED_SHEETS), chuẩn hóa sheet Cấu hình gọn 7 dòng, chuẩn hóa sheet Người dùng, bật ghi email sửa tay và cài trigger phân quyền menu theo vai trò."),
+            ("🔍 Kiểm tra & Sửa lỗi công thức: ", "Gộp tự động dò dấu ngăn công thức (#ERROR!) và kiểm tra toàn diện hệ thống (công thức lạ, dự án, ảnh QR, bảo vệ email ADMIN)."),
         ],
         doc,
     )
 
-    cur = insert_heading_after(cur, 'Các nút quản trị tài khoản & bảo trì bổ sung trong "⚙️ Bảo trì & Quản trị"', level=3, doc=doc)._p
-    cur = add_bullets_after(
-        cur,
-        [
-            ("👤 Tạo / Chuẩn hóa sheet Người dùng & 🙈 Ẩn và khóa bảo vệ sheet Người dùng: ", "Chuẩn hóa bảng tài khoản sang dạng bảo mật mã hóa PIN, sau đó ẩn và khóa bảo vệ tab Người dùng tránh người khác xem hoặc sửa nhầm."),
-            ("➕ Thêm / đặt lại PIN người dùng: ", "Thêm nhân sự mới (Nhân viên / Giám sát / Quản trị) hoặc cấp lại PIN cho người quên. Hệ thống sinh mã PIN tạm 6 số chỉ hiển thị 1 lần và buộc nhân sự đổi PIN cá nhân khi đăng nhập lần đầu."),
-            ("🔐 Đăng ký file vào ALLOWED_SHEETS: ", "Chạy 1 lần sau khi cài đặt file mới để cấp phép cho trang web truy cập đúng file Google Sheet này."),
-            ("📦 Chạy Migrate dữ liệu an toàn: ", "Tự sao lưu file vào Drive, đồng bộ đầy đủ cột mới, chuẩn hóa định dạng chống công thức lạ và đánh dấu các thẻ đã in. Có thể chạy lại nhiều lần an toàn."),
-            ("🧹 Dọn ảnh QR mồ côi trên Drive: ", "Dọn bớt các file ảnh QR cũ không còn sử dụng trong thư mục Google Drive của file."),
-        ],
-        doc,
-    )
-
-    # Cập nhật bảng tra nhanh 6.4
+    # Cập nhật bảng tra nhanh 6.4 (15 nút sạch sẽ)
     for row_vals in [
         ["Menu tổng → 🔁 In lại 1 thẻ hỏng / mất...", "Tạo lại đúng 1 thẻ QR bị rách/mất (giữ nguyên mã thẻ cũ) và ghi lịch sử.", "Giám sát / Quản trị; bắt buộc nhập lý do."],
-        ["Kỳ kiểm kê → ⏱️ Đặt mốc cắt tồn kho", "Lưu thời điểm chốt tồn kho đầu kỳ (Cut-off).", "Quản trị; giúp cảnh báo nếu nạp tồn kho sau mốc."],
-        ["Kỳ kiểm kê → 🔒 Khóa kỳ kiểm kê & Sao lưu", "Chốt sổ kỳ hiện tại, khóa mọi chỉnh sửa và sao lưu 1 bản vào Drive.", "Quản trị; yêu cầu xác nhận 2 lần."],
-        ["Kỳ kiểm kê → 🔄 Mở kỳ kiểm kê mới", "Lưu trữ kỳ cũ và đặt lại số đếm về trống, giữ nguyên mã thẻ QR đã in.", "Quản trị; chạy khi bắt đầu đợt kiểm kê mới."],
-        ["Bảo trì → ➕ Thêm / đặt lại PIN người dùng", "Tạo tài khoản mới hoặc cấp lại PIN tạm 6 số (hiện 1 lần).", "Quản trị; người dùng phải đổi PIN ở lần đăng nhập đầu."],
-        ["Bảo trì → 🙈 Ẩn & khóa bảo vệ sheet Người dùng", "Ẩn tab Người dùng và giới hạn quyền sửa chỉ cho Quản trị.", "Quản trị; nên chạy ngay sau khi tạo tài khoản."],
-        ["Bảo trì → 🔐 Đăng ký file vào ALLOWED_SHEETS", "Cấp phép cho Web App mở đúng file Sheet này.", "Quản trị; bắt buộc chạy 1 lần khi tạo file mới."],
-        ["Bảo trì → 📦 Chạy Migrate dữ liệu an toàn", "Tự sao lưu Drive, khởi tạo khóa bảo mật và đồng bộ cấu trúc dữ liệu.", "Quản trị; chạy sau mỗi lần nâng cấp."],
-        ["Bảo trì → 🧹 Dọn ảnh QR mồ côi trên Drive", "Xóa file ảnh QR cũ thừa trên Google Drive.", "Quản trị; chạy định kỳ khi cần giải phóng dung lượng."],
+        ["Dự án & thẻ → 🔢 Đồng bộ / Đánh lại số thẻ", "Đồng bộ lại bộ đếm số thẻ sau khi xóa thẻ trống thừa (NO), hoặc đánh lại từ 1 khi dự án còn trắng (YES).", "Quản trị; tự chặn YES nếu đã có thẻ in/đếm."],
+        ["Kỳ kiểm kê → 🚀 Bắt đầu kỳ kiểm kê toàn kho", "Mở đợt kiểm kê toàn kho, tự ghi mốc cắt tồn kho, tùy chọn sao lưu & xóa số đếm cũ.", "Quản trị; giữ nguyên mã QR đã in."],
+        ["Kỳ kiểm kê → 🔒 Khóa sổ & Sao lưu kỳ kiểm kê", "Chốt sổ, khóa toàn bộ chỉnh sửa và tự sao lưu 1 bản vào Google Drive.", "Quản trị; yêu cầu xác nhận 2 lần."],
+        ["Kỳ kiểm kê → 🔄 Về chế độ Kiểm đếm hằng ngày", "Mở khóa và đưa hệ thống về chế độ Kiểm đếm hằng ngày bình thường.", "Quản trị; chạy sau khi kế toán chốt sổ xong."],
+        ["Quản trị → ➕ Thêm / đặt lại PIN người dùng", "Tạo tài khoản mới hoặc cấp lại PIN tạm 6 số (hiện 1 lần).", "Quản trị; dùng được ngay cả khi tab Người dùng đang ẩn."],
+        ["Quản trị → 🙈 Ẩn & khóa bảo vệ sheet Người dùng", "Ẩn tab Người dùng và khóa quyền sửa chỉ cho Quản trị.", "Quản trị; xem hướng dẫn mở lại ở mục 6.0."],
+        ["Quản trị → 🛠️ Cài đặt / Khởi tạo hệ thống", "Tự động đăng ký web, chuẩn hóa Cấu hình 7 dòng, bật ghi email sửa tay và cài trigger menu.", "Quản trị; chạy 1 lần khi cài file mới."],
+        ["Quản trị → 🔍 Kiểm tra & Sửa lỗi công thức", "Dò lại dấu ngăn công thức (#ERROR!) và quét kiểm tra toàn hệ thống.", "Quản trị; chạy khi thấy lỗi công thức hoặc cần rà soát."],
     ]:
         add_styled_row(t_menu, row_vals)
 
@@ -870,22 +910,21 @@ def build_it_full():
 
     p_64 = find_para(doc, '6.4. Bảng tra nhanh toàn bộ nút trong menu "Thẻ kiểm đếm')
     prev_64 = p_64._p.getprevious()
-    cur = insert_heading_after(prev_64, '6.3b. Phân quyền menu onOpen() & requireMenuRole_()', level=2, doc=doc)._p
+    cur = insert_heading_after(prev_64, '6.3b. Cơ chế phân quyền menu onOpenInstalled_() & requireMenuRole_()', level=2, doc=doc)._p
     cur = add_bullets_after(
         cur,
         [
-            ("onOpen(): ", "Luôn dựng đầy đủ 3 nhánh menu ('Dự án & thẻ', 'Kỳ kiểm kê (Quản trị)', 'Bảo trì & Quản trị' 12 nút) mà không đọc Sheet hay gọi Session.getActiveUser() (tránh lỗi AuthMode.LIMITED ẩn email tài khoản @gmail.com)."),
-            ("requireMenuRole_(needRole, label): ", "Chạy ở AuthMode.FULL khi bấm nút; áp dụng fail-closed khi sheet Người dùng đã có ít nhất 1 ADMIN gắn email. Có hàm khẩn cấp emergencyOpenMenuBypass() mở tạm 5 phút có hộp thoại xác nhận và ghi Nhật ký bảo mật."),
-            ("Nguyên tắc chia sẻ Sheet: ", "Quyền Editor Google Sheet = toàn quyền chỉnh sửa dữ liệu nền. Bắt buộc chỉ chia sẻ Sheet cho ADMIN; Nhân viên và Giám sát chỉ sử dụng Web App."),
+            ("onOpenInstalled_() & resolveMenuRole_(): ", "Installable Trigger tự cài trong setup() / installMenuTrigger(). Đọc email người mở file: ADMIN thấy đủ 15 nút; SUPERVISOR thấy đúng 3 nút (printQRMenu, reprintTagMenu, refreshReportsMenu); COUNTER / Workspace ngoài danh sách ẩn hoàn toàn. Với @gmail.com cá nhân khác chủ file (Google ẩn email trong onOpen), chỉ hiện 3 nút Giám sát và chặn Gmail lạ ngay khi bấm nút qua requireMenuRole_('SUPERVISOR')."),
+            ("requireMenuRole_(needRole, label): ", "Chạy ở AuthMode.FULL khi bấm bất kỳ nút nào trong 15 nút; áp dụng fail-closed khi sheet Người dùng đã có ít nhất 1 ADMIN gắn email. Có hàm khẩn cấp emergencyOpenMenuBypass() mở tạm 5 phút có hộp thoại xác nhận và ghi Nhật ký bảo mật."),
+            ("Mở lại sheet Người dùng đã ẩn & khóa (protectUsersSheetMenu): ", "Admin chủ file mở lại qua Xem → Trang tính ẩn → Người dùng (vẫn có quyền chỉnh sửa trực tiếp dù có ổ khóa 🔒), hoặc dùng thẳng addUserMenu() mà không cần bỏ ẩn."),
         ],
         doc,
     )
 
     for row_vals in [
-        ["reprintTagMenu", "In lại 1 thẻ (giữ mã thẻ cũ, reason ≤ 300 ký tự, ghi History).", "requireMenuRole_('SUPERVISOR')."],
-        ["setCutoffMenu / lockPeriodMenu / openNewPeriodMenu", "Quản lý mốc cắt tồn kho, khóa kỳ + sao lưu Drive, mở kỳ mới.", "requireMenuRole_('ADMIN'), LockService."],
-        ["createUsersSheetMenu / protectUsersSheetMenu / addUserMenu", "Chuẩn hóa, ẩn & khóa bảo vệ tab Người dùng, thêm/đặt lại PIN HMAC.", "requireMenuRole_('ADMIN')."],
-        ["registerAllowedSheetMenu / migrateAllMenu / cleanOrphanQrMenu", "Đăng ký ALLOWED_SHEETS, migrate idempotent + sao lưu Drive, dọn ảnh QR.", "requireMenuRole_('ADMIN'), không lồng khóa."],
+        ["reprintTagMenu / refreshReportsMenu", "In lại 1 thẻ (reason ≤ 300 ký tự) / Làm mới Tổng quan sạch (giữ biểu đồ bên phải) + Đối soát.", "requireMenuRole_('SUPERVISOR')."],
+        ["startFullInventoryMenu / lockPeriodMenu / returnDailyModeMenu", "Bắt đầu kỳ toàn kho (tự đặt Cut-off), Khóa sổ + sao lưu Drive, Về chế độ Hằng ngày.", "requireMenuRole_('ADMIN'), LockService."],
+        ["addUserMenu / protectUsersSheetMenu / setup / checkAndFixMenu", "Quản trị tài khoản HMAC, ẩn & khóa Người dùng, khởi tạo + đăng ký ALLOWED_SHEETS + cài trigger, sửa công thức & kiểm tra hệ thống.", "requireMenuRole_('ADMIN')."],
     ]:
         add_styled_row(t_menu, row_vals)
 
@@ -960,20 +999,19 @@ def build_it_full():
         doc=doc,
     )
 
-    cur = insert_heading_after(cur, "B. Bảng 16 khóa sheet Cấu hình (DEFAULT_CONFIG_ROWS)", level=2, doc=doc)._p
+    cur = insert_heading_after(cur, "B. Bảng 7 khóa nghiệp vụ trên sheet Cấu hình (DEFAULT_CONFIG_ROWS)", level=2, doc=doc)._p
     cur = add_simple_table_after(
         cur,
         ["Khóa cấu hình", "Mặc định", "Ý nghĩa"],
         [
-            ["period_code / period_start / period_status / cutoff_time", "KK-01 / (ngày) / Mở / (trống)", "Mã kỳ, ngày bắt đầu, trạng thái Mở/Đã khóa, mốc cắt tồn kho."],
-            ["tol_pct / tol_abs", "2 / 1", "Ngưỡng % và ngưỡng tuyệt đối kích hoạt đếm lần 2 theo nhóm."],
-            ["max_print / max_create", "200 / 2000", "Giới hạn số thẻ mỗi lần in QR / tạo thẻ trống."],
-            ["max_qty / allow_decimal", "10000000 / Không", "Trần số lượng nhập và cờ cho phép số thập phân (tối đa 3 số lẻ)."],
-            ["pin_min_length / token_ttl_hours", "6 / 12", "Độ dài PIN tối thiểu và thời hạn token HMAC (giờ)."],
-            ["dash_cache_sec / debug", "45 / Không", "Thời gian cache Dashboard (giây) và cờ ghi log thời gian thực thi (ms)."],
-            ["qr_mode", "drive_cache", "drive_cache (lưu Drive, cấp quyền thư mục 1 lần + setValues 1 lần) hoặc external (~2–3 giây)."],
+            ["work_mode", "Hằng ngày", "Chế độ hoạt động: Hằng ngày (mặc định) hoặc Kỳ kiểm kê toàn kho."],
+            ["period_code", "(trống)", "Tên kỳ kiểm kê toàn kho (để trống khi chạy Hằng ngày; VD: KK-T12-2026)."],
+            ["period_status", "Mở", "Trạng thái dữ liệu: Mở (cho phép nhập) hoặc Đã khóa (chốt sổ chỉ xem)."],
+            ["cutoff_time", "(trống)", "Mốc cắt tồn kho (tự ghi khi bấm Bắt đầu kỳ kiểm kê toàn kho)."],
+            ["tol_pct / tol_abs", "2 / 1", "Ngưỡng % và ngưỡng tối thiểu (đơn vị) kích hoạt đếm lần 2 theo nhóm."],
+            ["qr_mode", "external", "external (in nhanh ~2–3 giây) hoặc drive_cache (lưu Drive 1 lần theo lô 20)."],
         ],
-        [2.1, 1.4, 3.0],
+        [2.0, 1.3, 3.2],
         doc=doc,
     )
 
