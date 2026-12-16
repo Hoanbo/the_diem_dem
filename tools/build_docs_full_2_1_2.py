@@ -24,10 +24,9 @@ BASE_DIR = Path(r"c:\Users\MSI\Documents\GitHub\the_diem_dem")
 IMG_212 = BASE_DIR / "docs" / "images_212"
 IMG_V31 = IMG_212 / "_v31_extracted"
 OUT_DIR = BASE_DIR / "docs"
-OUT_EXEC = OUT_DIR / "The_Kiem_Dem_QR_-_Ban_Quan_Ly_2.1.2.docx"
-OUT_IT = OUT_DIR / "The_Kiem_Dem_QR_-_Ban_Ky_Thuat_IT_2.1.2.docx"
+OUT_EXEC = OUT_DIR / "The_Kiem_Dem_QR_-_Ban_Quan_Ly.docx"
+OUT_IT = OUT_DIR / "The_Kiem_Dem_QR_-_Ban_Ky_Thuat_IT.docx"
 
-APP_VERSION = "2.1.2"
 UPDATED_DATE = "16/12/2026"
 
 
@@ -339,7 +338,7 @@ def update_print_qr_speed_tip(doc, is_it=False):
         "Nếu cần in gấp đợt đầu (50–200 thẻ chỉ mất 2–3 giây), mở tab 'Cấu hình' và đổi dòng qr_mode từ drive_cache sang external. "
         "Khi muốn lưu ảnh QR cố định trên Google Drive (độc lập với server QR bên ngoài), giữ qr_mode = drive_cache — lần in đầu sẽ lưu ảnh vào Drive, các lần in lại cùng dải thẻ chỉ mất 2–3 giây."
         if not is_it
-        else "Tối ưu runPrintQR_ (2.1.2): Ở chế độ qr_mode = drive_cache, hệ thống cấp quyền xem 1 lần ở cấp thư mục Drive (qrFolder.setSharing) thay vì từng file, tải theo lô 20 bằng UrlFetchApp.fetchAll và ghi toàn bộ cột C (=IMAGE + nhãn) trong 1 lệnh setValues duy nhất. Khi cần in tức thì ~2–3 giây cho 50–200 thẻ mới, chuyển Cấu hình → qr_mode = external."
+        else "Tối ưu runPrintQR_: Ở chế độ qr_mode = drive_cache, hệ thống cấp quyền xem 1 lần ở cấp thư mục Drive (qrFolder.setSharing) thay vì từng file, tải theo lô 20 bằng UrlFetchApp.fetchAll và ghi toàn bộ cột C (=IMAGE + nhãn) trong 1 lệnh setValues duy nhất. Khi cần in tức thì ~2–3 giây cho 50–200 thẻ mới, chuyển Cấu hình → qr_mode = external."
     )
     add_callout_after(p_print._p, "Tốc độ in & giới hạn thẻ", tip, kind="tip", doc=doc)
 
@@ -355,11 +354,11 @@ def build_executive_full():
     t_menu = doc.tables[12]
     t_err = doc.tables[15]
 
-    # Banner phiên bản trang đầu
+    # Banner thông tin tài liệu trang đầu (không ghi số phiên bản)
     p_ver = t0.rows[0].cells[0].add_paragraph()
     apply_spacing(p_ver, before_pt=4, after_pt=0, line_mult=1.2)
     rv = p_ver.add_run(
-        f"Phiên bản {APP_VERSION} (Bản Quản lý & Vận hành) · Cập nhật: {UPDATED_DATE} · "
+        f"Tài liệu Quản lý & Vận hành · Cập nhật: {UPDATED_DATE} · "
         f"Phụ trách: <TÊN_PHỤ_TRÁCH> (<LIÊN_HỆ>)\n"
         "Hỗ trợ 3 vai trò (Nhân viên / Giám sát / Quản trị), đếm mù khách quan, kiểm tra & đếm lần 2 theo nhóm, "
         "chế độ Chỉ xem không cần đăng nhập, quản lý kỳ kiểm kê, hàng đợi mất mạng thông minh và Bảng Tổng quan + Xuất Excel."
@@ -688,6 +687,13 @@ def build_executive_full():
     except ValueError:
         pass
 
+    # Làm sạch cụm "phiên bản cũ" còn sót từ bản nền
+    try:
+        p_leg = find_para(doc, "Dành cho các file nâng cấp từ phiên bản cũ")
+        p_leg.text = "Dành cho các file trước đây dùng chung một sheet Tags duy nhất. Hệ thống sẽ tự phân loại và chuyển toàn bộ thẻ sang từng sheet Tags theo dự án."
+    except ValueError:
+        pass
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     doc.save(str(OUT_EXEC))
     print(f"WROTE: {OUT_EXEC}")
@@ -704,11 +710,11 @@ def build_it_full():
     t_menu = doc.tables[12]
     t_err = doc.tables[15]
 
-    # Banner phiên bản trang đầu
+    # Banner thông tin tài liệu trang đầu (không ghi số phiên bản)
     p_ver = t0.rows[0].cells[0].add_paragraph()
     apply_spacing(p_ver, before_pt=4, after_pt=0, line_mult=1.2)
     rv = p_ver.add_run(
-        f"Phiên bản {APP_VERSION} (Bản Kỹ thuật IT / Quản trị hệ thống) · Cập nhật: {UPDATED_DATE} · "
+        f"Tài liệu Kỹ thuật IT / Quản trị hệ thống · Cập nhật: {UPDATED_DATE} · "
         f"Phụ trách: <TÊN_PHỤ_TRÁCH> (<LIÊN_HỆ>)\n"
         "Kiến trúc FE (Static PWA ES Modules trên Netlify, CSP chặt) + BE (Google Apps Script Web App doPost, "
         "HMAC-SHA256 + PIN_PEPPER, token mang pv, đếm mù ở BE, máy trạng thái nhóm evaluateGroupPure_, chống Formula Injection)."
@@ -840,9 +846,9 @@ def build_it_full():
     cur = add_bullets_after(
         cur,
         [
-            ("Cấu trúc FE tĩnh (Netlify): ", "Gồm index.html, index.css, sw.js, manifest.json, js/{config.js, core.js, store.js, api.js, ui.js, app.js}, js/views/{home, list, tag, dash}.js và vendor tự lưu cục bộ (js/vendor/xlsx.full.min.js SheetJS 0.20.3, html5-qrcode.min.js 2.3.8). Lệnh build Netlify: node tools/gen-config.mjs sinh js/config.js từ biến môi trường API_URL."),
+            ("Cấu trúc FE tĩnh (Netlify): ", "Gồm index.html, index.css, sw.js, manifest.json, js/{config.js, core.js, store.js, api.js, ui.js, app.js}, js/views/{home, list, tag, dash}.js và thư viện nội bộ (js/vendor/xlsx.full.min.js, html5-qrcode.min.js). Lệnh build Netlify: node tools/gen-config.mjs sinh js/config.js từ biến môi trường API_URL."),
             ("CSP & Header bảo mật (netlify.toml): ", "script-src 'self' (không dùng unsafe-eval), connect-src chỉ cho phép script.google.com và script.googleusercontent.com, X-Frame-Options: DENY, Permissions-Policy: camera=(self), Cache-Control: no-cache cho /sw.js."),
-            ("Service Worker (sw.js): ", "CACHE_VERSION = 'kiemdem-2.1.2-1', precache bằng Promise.allSettled, chiến lược network-first chỉ cho GET cùng origin (tuyệt đối không cache POST / API). checkVersionSync() chỉ hiện 'Tải lại để cập nhật' khi khác major.minor (chống vòng lặp tải lại)."),
+            ("Service Worker (sw.js): ", "Precache toàn bộ tài nguyên tĩnh bằng Promise.allSettled, chiến lược network-first chỉ cho GET cùng origin (tuyệt đối không cache POST / API), tự xóa bộ nhớ đệm cũ khi cập nhật."),
             ("Hàng đợi Offline (partitionOfflineQueue): ", "Tối đa 50 thẻ trong localStorage, mỗi mục gắn {userName, sheetId, p, at}. Chỉ đồng bộ mục khớp user + sheetId hiện tại; tự thử lại tối đa 2 lần khi BE báo 'Hệ thống đang bận'. Conflict chỉ cho phép forceOverwrite khi can('approve_diff')."),
         ],
         doc,
@@ -926,25 +932,25 @@ def build_it_full():
     for err_row in [
         ["doPost báo 'File dữ liệu không nằm trong danh sách được phép truy cập.'", "sheetId không có trong ScriptProperties.ALLOWED_SHEETS.", "Chạy menu 'Đăng ký file vào ALLOWED_SHEETS' (hoặc kiểm tra tham số ?p= trên URL)."],
         ["doPost báo lỗi chưa khởi tạo khóa bảo mật", "Thiếu PIN_PEPPER hoặc TOKEN_HMAC_SECRET trong ScriptProperties (thường gặp khi nhân bản file).", "Chạy menu 'Chạy Migrate dữ liệu an toàn' để khởi tạo, sau đó khôi phục PIN_PEPPER hoặc cấp lại PIN."],
-        ["Lỗi CSP trên console hoặc nút Lưu báo số lượng không hợp lệ", "Trình duyệt còn cache sw.js cũ trước bản 2.1.2-1.", "Xóa cache trình duyệt / reload 2 lần để SW nâng lên kiemdem-2.1.2-1 (evalQtyExpression đã bỏ Function())."],
+        ["Lỗi CSP trên console hoặc nút Lưu báo số lượng không hợp lệ", "Trình duyệt còn lưu cache Service Worker cũ.", "Xóa cache trình duyệt / tải lại trang 2 lần để nạp bản mới (evalQtyExpression đã bỏ Function())."],
         ["Kiểm tra hệ thống báo FAIL ở mục scanFormulas_()", "Phát hiện công thức lạ ngoài danh sách cho phép (Tags/In_QR).", "Kiểm tra danh sách ô được báo và chạy 'Chạy Migrate dữ liệu an toàn' để backfill safeText_."],
     ]:
         add_styled_row(t_err, err_row)
 
     # Phụ lục kỹ thuật 2.1.2 (thay thế / mở rộng cuối tài liệu)
     body_last = doc.element.body[-2] if doc.element.body[-1].tag.endswith("sectPr") else doc.element.body[-1]
-    cur = insert_heading_after(body_last, "Phụ lục Kỹ thuật 2.1.2 — API, Cấu hình, Triển khai & Khôi phục", level=1, doc=doc)._p
+    cur = insert_heading_after(body_last, "Phụ lục Kỹ thuật — API, Cấu hình, Triển khai & Khôi phục", level=1, doc=doc)._p
 
     cur = insert_heading_after(cur, "A. Danh mục 19 hàm API doPost", level=2, doc=doc)._p
     cur = add_simple_table_after(
         cur,
         ["Hàm (fn)", "Quyền", "Mô tả ngắn & Cờ phản hồi"],
         [
-            ["ping, login", "Công khai", "ping → {ok, app, version, period, periodStatus}; login(name, pin) → {token, name, role, permissions, mustChangePin}."],
+            ["ping, login", "Công khai", "ping → {ok, app, period, periodStatus}; login(name, pin) → {token, name, role, permissions, mustChangePin}."],
             ["getProjectList, getTagList, getTag, codeLocations, getLocations", "Công khai (chỉ xem đếm mù) / Đăng nhập", "Không token hoặc COUNTER: lọc qua clean_(). SUPERVISOR/ADMIN: trả đầy đủ."],
             ["changePin", "Đã đăng nhập", "changePin(oldPin, newPin) → trả token mới mang pv mới, vô hiệu token cũ."],
             ["lookupItem", "Đã đăng nhập", "Đếm mù chỉ trả {found, name, others (ẩn qty)}."],
-            ["saveTag", "save_tag (+ quyền hành động)", "Bắt buộc version khi có updated_at (conflict:true). COUNTER nhận 'Đã ghi nhận'."],
+            ["saveTag", "save_tag (+ quyền hành động)", "Bắt buộc gửi khóa kiểm tra đồng thời (updated_at) để chống ghi đè (conflict:true). COUNTER nhận 'Đã ghi nhận'."],
             ["saveCount2, approveDiff", "count2_other / approve_count2 / approve_diff", "saveCount2 chặn trùng count1_by & ghi lặp; approveDiff bắt buộc reason (+ adjusted_qty khi 'Điều chỉnh')."],
             ["uploadPhoto, getPhoto", "upload_photo / Đã đăng nhập", "JPEG ≤ 2MB, lưu riêng trong CFG.PHOTO_FOLDER, xóa ảnh cũ."],
             ["getDashboard, getDashboardDiffs", "view_dashboard / export_excel", "Cache < 98KB / 45s; rút gọn > 300 dòng (diffsTruncated:true)."],
@@ -975,12 +981,19 @@ def build_it_full():
     cur = add_bullets_after(
         cur,
         [
-            ("Triển khai an toàn trên bản sao trước: ", "Tạo bản sao Sheet → dán backend/Code.gs & backend/appsscript.json → chạy runTests(), selfTestTextCells(), roundTripInjectionTest(), integrationTest(), loadTest() trong Apps Script Editor → tải lại Sheet chạy 'Đăng ký file vào ALLOWED_SHEETS' và 'Chạy Migrate dữ liệu an toàn' → sao lưu PIN_PEPPER từ ScriptProperties → Triển khai phiên bản mới (giữ nguyên URL /exec cũ)."),
+            ("Triển khai an toàn trên bản sao trước: ", "Tạo bản sao Sheet → dán backend/Code.gs & backend/appsscript.json → chạy runTests(), selfTestTextCells(), roundTripInjectionTest(), integrationTest(), loadTest() trong Apps Script Editor → tải lại Sheet chạy 'Đăng ký file vào ALLOWED_SHEETS' và 'Chạy Migrate dữ liệu an toàn' → sao lưu PIN_PEPPER từ ScriptProperties → Triển khai bản cập nhật Web App (giữ nguyên URL /exec cũ)."),
             ("Kiểm thử FE cục bộ: ", "Chạy node --test tests/*.test.mjs (19/19 test đơn vị & contract test kiểm tra đếm mù COUNTER, parser số lượng CSP, chống Formula Injection CSV/XLSX, hàng đợi offline, phân quyền)."),
             ("Khôi phục khi mất file gốc (đổi sheetId): ", "Bản sao Google Sheet có sheetId mới và KHÔNG mang theo ScriptProperties (PIN_PEPPER, TOKEN_HMAC_SECRET, ALLOWED_SHEETS). Cần dán Code.gs → chạy 'Đăng ký file vào ALLOWED_SHEETS' → khôi phục PIN_PEPPER đã sao lưu (nếu mất PIN_PEPPER thì chạy Migrate tạo khóa mới và dùng 'Thêm / đặt lại PIN người dùng' cấp lại PIN). Thẻ QR cũ mang sheetId cũ cần in lại cho kỳ mới."),
         ],
         doc,
     )
+
+    # Làm sạch cụm "phiên bản cũ" còn sót từ bản nền
+    try:
+        p_leg = find_para(doc, "Dành cho các file nâng cấp từ phiên bản cũ")
+        p_leg.text = "Dành cho các file trước đây dùng chung một sheet Tags duy nhất. Hệ thống sẽ tự phân loại và chuyển toàn bộ thẻ sang từng sheet Tags theo dự án."
+    except ValueError:
+        pass
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     doc.save(str(OUT_IT))

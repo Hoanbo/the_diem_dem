@@ -17,11 +17,10 @@ export function applyRole(onApplyTagMode) {
   if ($('user')) $('user').value = state.session ? state.session.name : '';
   const ft = $('appFooter');
   if (ft) {
-    const ver = state.serverVersion || (state.session && state.session.version) || '';
     const perCode = state.periodCode || (state.session && state.session.period) || '';
     const perSt = state.periodStatus || (state.session && state.session.periodStatus) || '';
     const perTxt = perCode ? ` · Kỳ ${perCode} (${perSt || 'Mở'})` : '';
-    ft.textContent = `${CONFIG.APP_NAME || 'Hệ thống Thẻ Kiểm Đếm QR'}${ver ? ' · ' + ver : ''}${perTxt}`;
+    ft.textContent = `${CONFIG.APP_NAME || 'Hệ thống Thẻ Kiểm Đếm QR'}${perTxt}`;
   }
   if (state.cur && onApplyTagMode) onApplyTagMode();
 }
@@ -40,7 +39,7 @@ export function checkVersionSync(beVersion) {
     const already = sessionStorage.getItem(reloadKey);
     if (already !== state.serverVersion) {
       sessionStorage.setItem(reloadKey, state.serverVersion);
-      say(`Phiên bản máy chủ (${state.serverVersion}) khác ứng dụng (${FE_VERSION}). Đang xóa cache và tải lại...`, 'info');
+      say('Ứng dụng vừa có bản cập nhật mới. Đang xóa bộ nhớ đệm và tải lại...', 'info');
       (async () => {
         try {
           if ('caches' in window) {
@@ -51,7 +50,7 @@ export function checkVersionSync(beVersion) {
         location.reload();
       })();
     } else {
-      say(`Phiên bản máy chủ (${state.serverVersion}) khác ứng dụng (${FE_VERSION}). Vui lòng tải lại trang để cập nhật.`, 'err');
+      say('Ứng dụng vừa có bản cập nhật mới. Vui lòng tải lại trang để cập nhật.', 'err');
     }
   }
 }
