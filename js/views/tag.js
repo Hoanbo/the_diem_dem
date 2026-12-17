@@ -125,18 +125,54 @@ export function applyMode() {
 
 const photoDataCache = new Map();
 const prodPhotoCache = new Map();
+const PROD_META_LS_KEY = 'prodMeta_v1';
+const PROD_META_TTL_MS = 60 * 60 * 1000; // 1 giờ
 let prodPhotoSeq = 0;
 let photoSeq = 0;
+
+function readProdMetaLS() {
+  try { return JSON.parse(localStorage.getItem(PROD_META_LS_KEY) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function saveProdMetaLS(code, entry) {
+  if (!code || !entry) return;
+  try {
+    const store = readProdMetaLS();
+    store[code] = { photoUrl: entry.photoUrl || '', specs: entry.specs || null, ts: Date.now() };
+    const keys = Object.keys(store);
+    if (keys.length > 300) {
+      keys.sort((a, b) => (store[a].ts || 0) - (store[b].ts || 0)).slice(0, keys.length - 300).forEach(k => delete store[k]);
+    }
+    localStorage.setItem(PROD_META_LS_KEY, JSON.stringify(store));
+  } catch (e) {}
+}
+function getProdMetaCached(code) {
+  if (prodPhotoCache.has(code)) return prodPhotoCache.get(code);
+  const store = readProdMetaLS();
+  const hit = store[code];
+  if (hit && (Date.now() - (hit.ts || 0)) < PROD_META_TTL_MS) {
+    const entry = { photoUrl: hit.photoUrl || '', dataUri: '', specs: hit.specs || null };
+    prodPhotoCache.set(code, entry);
+    return entry;
+  }
+  return null;
+}
 
 export function parsePhotoRefs(raw) {
   return String(raw == null ? '' : raw).split(',').map(s => s.trim()).filter(Boolean);
 }
 
-export function setCachedProdPhoto(code, dataUri) {
+export function setCachedProdPhoto(code, dataUri, photoUrl) {
   const k = String(code || '').trim().toUpperCase();
-  if (!k || !dataUri) return;
-  const prev = prodPhotoCache.get(k);
-  prodPhotoCache.set(k, { dataUri, specs: prev && typeof prev === 'object' ? (prev.specs || null) : null });
+  if (!k) return;
+  const prev = getProdMetaCached(k) || {};
+  const entry = {
+    photoUrl: photoUrl || prev.photoUrl || '',
+    dataUri: dataUri || prev.dataUri || '',
+    specs: prev.specs || null
+  };
+  prodPhotoCache.set(k, entry);
+  saveProdMetaLS(k, entry);
 }
 
 function renderProductSpecs(specs) {
@@ -154,7 +190,7 @@ function renderProductSpecs(specs) {
   box.style.display = '';
 }
 
-export async function loadProductPhoto(rawCode) {
+export async function loadProductPhoto(rawCode, preloaded) {
   const box = $('prodPhotoBox'), thumb = $('prodPhotoThumb');
   if (!box || !thumb) return;
   const mySeq = ++prodPhotoSeq;
@@ -166,36 +202,85 @@ export async function loadProductPhoto(rawCode) {
     return;
   }
   const renderEntry = entry => {
-    const uri = entry && entry.dataUri ? entry.dataUri : '';
-    if (uri) {
-      thumb.innerHTML = `<img src="${uri}" alt="Ảnh sản phẩm ${esc(code)}">`;
-      thumb.onclick = () => openLightbox(uri);
+    const src = (entry && (entry.dataUri || entry.photoUrl)) || '';
+    if (src) {
+      thumb.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = `Ảnh sản phẩm ${code}`;
+      img.decoding = 'async';
+      if (!src.startsWith('data:')) {
+        img.onerror = async () => {
+          if (mySeq !== prodPhotoSeq) return;
+          try {
+            const fb = await run('getProductPhoto', code, true);
+            if (mySeq !== prodPhotoSeq) return;
+            if (fb && fb.dataUri) {
+              const cur = prodPhotoCache.get(code) || entry || {};
+              cur.dataUri = fb.dataUri;
+              prodPhotoCache.set(code, cur);
+              img.onerror = null;
+              img.src = fb.dataUri;
+              thumb.onclick = () => openLightbox(fb.dataUri);
+              return;
+            }
+          } catch (e) {}
+          thumb.innerHTML = '<span class="hint" style="margin:0;font-size:12px;text-align:center">Chưa có ảnh sản phẩm</span>';
+          thumb.onclick = null;
+        };
+      }
+      thumb.appendChild(img);
+      thumb.onclick = () => openLightbox(entry.dataUri || entry.photoUrl);
     } else {
       thumb.innerHTML = '<span class="hint" style="margin:0;font-size:12px;text-align:center">Chưa có ảnh sản phẩm</span>';
       thumb.onclick = null;
     }
     renderProductSpecs(entry ? entry.specs : null);
   };
-  if (prodPhotoCache.has(code)) {
-    return renderEntry(prodPhotoCache.get(code));
+
+  // 1. Dữ liệu đi kèm sẵn trong getTag() -> hiển thị tức thì (0 thêm lượt gọi API)
+  if (preloaded && typeof preloaded === 'object' && preloaded.prodPhotoUrl) {
+    const prev = getProdMetaCached(code) || {};
+    const entry = {
+      photoUrl: preloaded.prodPhotoUrl,
+      dataUri: prev.dataUri || '',
+      specs: preloaded.prodSpecs !== undefined ? preloaded.prodSpecs : (prev.specs || null)
+    };
+    prodPhotoCache.set(code, entry);
+    saveProdMetaLS(code, entry);
+    return renderEntry(entry);
   }
+  if (preloaded && preloaded.prodSpecs) renderProductSpecs(preloaded.prodSpecs);
+
+  // 2. Hit cache RAM / localStorage (1 giờ) -> hiện tức thì 0ms
+  const cached = getProdMetaCached(code);
+  if (cached) {
+    if (preloaded && preloaded.prodSpecs !== undefined && !cached.specs) {
+      cached.specs = preloaded.prodSpecs;
+      saveProdMetaLS(code, cached);
+    }
+    return renderEntry(cached);
+  }
+
   thumb.innerHTML = '<span class="hint" style="margin:0;font-size:12px">Đang tải ảnh...</span>';
   thumb.onclick = null;
-  renderProductSpecs(null);
+  if (!(preloaded && preloaded.prodSpecs)) renderProductSpecs(null);
   try {
     const r = await run('getProductPhoto', code);
     if (mySeq !== prodPhotoSeq) return;
     if ($('item_code') && $('item_code').value.trim().toUpperCase() !== code) return;
     const entry = {
+      photoUrl: (r && r.hasPhoto && r.photoUrl) ? r.photoUrl : '',
       dataUri: (r && r.hasPhoto && r.dataUri) ? r.dataUri : '',
-      specs: (r && r.specs) ? r.specs : null
+      specs: (r && r.specs) ? r.specs : (preloaded ? (preloaded.prodSpecs || null) : null)
     };
     prodPhotoCache.set(code, entry);
+    saveProdMetaLS(code, entry);
     renderEntry(entry);
   } catch (e) {
     if (mySeq !== prodPhotoSeq) return;
     thumb.innerHTML = '<span class="hint" style="margin:0;font-size:12px;text-align:center">Chưa có ảnh sản phẩm</span>';
-    renderProductSpecs(null);
+    if (!(preloaded && preloaded.prodSpecs)) renderProductSpecs(null);
   }
 }
 
@@ -274,7 +359,7 @@ export function showPhoto() {
   });
 }
 
-export function fill(tag, projectLabel) {
+export function fill(tag, projectLabel, prodMeta) {
   state.cur = tag;
   if (projectLabel) tag.projectLabel = projectLabel;
   const pl = tag.projectLabel || tag.project || '';
@@ -304,7 +389,7 @@ export function fill(tag, projectLabel) {
   $('sumInfo').textContent = parts.join(' | ');
   $('backLink').href = projLink(tag.project || 'ALL');
   $('backLink').textContent = '← Danh sách thẻ' + (pl ? ' ' + pl : '');
-  renderBanners(tag); showPhoto(); loadProductPhoto(tag.item_code); applyMode();
+  renderBanners(tag); showPhoto(); loadProductPhoto(tag.item_code, prodMeta); applyMode();
 }
 
 export function renderHistory(h) {
@@ -533,15 +618,15 @@ export async function doReprintTag() {
   } catch (e) { beep(false); say(e.message || e, 'err'); }
 }
 
-export function resizeImg(file) {
+export function resizeImg(file, maxPxOverride, qualityOverride) {
   return new Promise((ok, no) => {
     const img = new Image();
     img.onload = () => {
-      const maxPx = CONFIG.MAX_IMAGE_PX || 1280;
+      const maxPx = maxPxOverride || CONFIG.MAX_IMAGE_PX || 1280;
       const s = Math.min(1, maxPx / Math.max(img.width, img.height)), c = document.createElement('canvas');
       c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      ok(c.toDataURL('image/jpeg', CONFIG.IMAGE_QUALITY || 0.7).split(',')[1]);
+      ok(c.toDataURL('image/jpeg', qualityOverride || CONFIG.IMAGE_QUALITY || 0.7).split(',')[1]);
     };
     img.onerror = () => no(new Error('Không đọc được ảnh.')); img.src = URL.createObjectURL(file);
   });
@@ -571,7 +656,7 @@ export async function initTag() {
     const r = await run('getTag', reqTagId);
     if (state.tagId !== reqTagId) return;
     if (!r.exists) { say('Không có thẻ ' + reqTagId, 'err'); $('tagView').style.display = 'none'; $('stickyBar').style.display = 'none'; return; }
-    fill(r.tag, r.projectLabel); renderHistory(r.history); loadOthers();
+    fill(r.tag, r.projectLabel, { prodPhotoUrl: r.prodPhotoUrl || '', prodSpecs: r.prodSpecs || null }); renderHistory(r.history); loadOthers();
     run('getLocations', r.tag.project).then(locs => {
       if (state.tagId !== reqTagId) return;
       state.locSuggestions = locs || [];

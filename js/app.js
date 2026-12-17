@@ -184,13 +184,13 @@ function bindEventsOnce() {
     photoUploadBusy = true;
     try {
       say('Đang nén và cập nhật ảnh mẫu sản phẩm...', 'info');
-      const b64 = await resizeImg(f);
+      const b64 = await resizeImg(f, 800, 0.72);
       if (!b64 || b64.length > 2650000) {
         return say('Ảnh sau nén vẫn vượt quá 2MB. Hãy chọn ảnh nhẹ hơn.', 'err');
       }
       const r = await run('uploadProductPhoto', { itemCode: code, data: b64 });
       lastPhotoUploadAt = Date.now();
-      if (r && r.dataUri) setCachedProdPhoto(code, r.dataUri);
+      if (r && (r.dataUri || r.photoUrl)) setCachedProdPhoto(code, r.dataUri, r.photoUrl);
       loadProductPhoto(code);
       beep(true); say(`Đã cập nhật ảnh mẫu cho mã ${code}.`, 'ok');
     } catch (er) {
