@@ -92,8 +92,18 @@
           <button class="fix" id="btnLookup" type="button">Tra</button>
         </div>
         <div id="lookupInfo" class="hint"></div>
+        <div id="prodPhotoBox" class="prod-photo-box">
+          <div id="prodPhotoThumb" class="prod-photo-thumb" title="Bấm để phóng to ảnh sản phẩm">
+            <span class="hint" style="margin:0;font-size:12px;text-align:center">Chưa có ảnh sản phẩm</span>
+          </div>
+          <div id="prodPhotoBtns" class="photo-btns" style="display:none">
+            <label class="fix" style="margin:0"><span class="chip photo-btn">📷 Chụp SP<input id="prodPhotoCam" type="file" accept="image/*" capture="environment" style="display:none"></span></label>
+            <label class="fix" style="margin:0"><span class="chip photo-btn">🖼️ Chọn SP<input id="prodPhotoPick" type="file" accept="image/*" style="display:none"></span></label>
+          </div>
+        </div>
         <label for="item_name">Tên sản phẩm</label>
         <input id="item_name">
+        <div id="prodSpecInfo" class="prod-specs" style="display:none"></div>
         <label for="packing">Quy cách đóng thùng / sắp xếp</label>
         <input id="packing" placeholder="vd 25pcs/1">
         <button id="btnCalcToggle" type="button" class="calc-toggle">🧮 Tính theo thùng / lẻ ▾</button>
@@ -118,15 +128,21 @@
     </div>
 
     <details class="acc" id="extraCard">
-      <summary><span>📝 Ngày kiểm, Ghi chú &amp; Ảnh</span><span id="extraHint" class="hint" style="margin:0 8px 0 auto"></span></summary>
+      <summary><span>📝 Ngày kiểm, Ghi chú &amp; Ảnh sự cố</span><span id="extraHint" class="hint" style="margin:0 8px 0 auto"></span></summary>
       <div class="acc-body">
         <label for="last_count_date" style="margin-top:0">Ngày kiểm</label>
         <div class="row"><input id="last_count_date" type="date"><button class="fix" id="btnToday" type="button">Hôm nay</button></div>
         <label for="note">Ghi chú</label>
         <textarea id="note" rows="2"></textarea>
-        <div class="row" style="margin-top:10px;align-items:center">
-          <label class="fix" style="margin:0"><span class="chip" style="cursor:pointer;font-size:13px;padding:7px 12px;display:inline-block">📷 Chụp ảnh<input id="photoIn" type="file" accept="image/*" capture="environment" style="display:none"></span></label>
-          <span id="photoLink" class="hint"></span>
+        <div style="margin-top:10px">
+          <div style="font-size:12.5px;font-weight:700;color:var(--ink)">⚠️ Ảnh sự cố / bất thường <span id="photoCntHint" class="hint" style="font-weight:500">(tối đa 3 ảnh/thẻ)</span></div>
+          <div class="hint" style="margin:2px 0 8px">Chỉ chụp hoặc chọn ảnh khi hàng bị hư hỏng, sai quy cách hoặc có bất thường.</div>
+          <div id="incidentPhotoBtns" class="photo-btns">
+            <label class="fix" style="margin:0"><span class="chip photo-btn">📷 Chụp sự cố<input id="photoIn" type="file" accept="image/*" capture="environment" style="display:none"></span></label>
+            <label class="fix" style="margin:0"><span class="chip photo-btn">🖼️ Chọn từ thư viện<input id="photoPickIn" type="file" accept="image/*" style="display:none"></span></label>
+          </div>
+          <div id="photoThumbs" class="photo-thumbs"></div>
+          <div id="photoLink" class="hint"></div>
         </div>
       </div>
     </details>

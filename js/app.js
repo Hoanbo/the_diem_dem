@@ -3,7 +3,7 @@ import { run, askLogin, applyRole, ensureLogin, sync, syncOne, pingServer } from
 import { syncSelect, stopScan, openScanTag, openSyncModal } from './ui.js';
 import { initHome } from './views/home.js';
 import { initList, renderList, listState } from './views/list.js';
-import { initTag, applyMode, save, doSave, saveC2, doApproveDiff, doReprintTag, lookup, formFields, stepTag, onQtyInput, onBoxInput, showPhoto, resizeImg } from './views/tag.js';
+import { initTag, applyMode, save, doSave, saveC2, doApproveDiff, doReprintTag, lookup, formFields, stepTag, onQtyInput, onBoxInput, showPhoto, parsePhotoRefs, loadProductPhoto, setCachedProdPhoto, resizeImg } from './views/tag.js';
 import { initDash, loadDash, dashState } from './views/dash.js';
 
 export function navigate(url) {
@@ -144,21 +144,61 @@ function bindEventsOnce() {
   $('c2Accept').onclick = () => saveC2(true);
   if ($('btnApproveSave')) $('btnApproveSave').onclick = doApproveDiff;
   if ($('btnReprint')) $('btnReprint').onclick = doReprintTag;
-  $('photoIn').onchange = async e => {
+  let photoUploadBusy = false, lastPhotoUploadAt = 0;
+  const checkPhotoCooldown = () => {
+    if (photoUploadBusy) { say('Đang tải ảnh trước đó, vui lòng chờ xong...', 'info'); return false; }
+    const waitMs = 3000 - (Date.now() - lastPhotoUploadAt);
+    if (waitMs > 0) { say(`Vui lòng chờ ${Math.ceil(waitMs / 1000)} giây trước khi tải ảnh tiếp theo.`, 'err'); return false; }
+    return true;
+  };
+  const handleIncidentPhoto = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (!checkPhotoCooldown()) return;
     if (!(await ensureLogin())) return;
+    if (parsePhotoRefs(state.cur && state.cur.photo_url).length >= 3) {
+      return say('Mỗi thẻ chỉ lưu tối đa 3 ảnh sự cố. Hãy xóa bớt ảnh cũ trước khi thêm.', 'err');
+    }
+    photoUploadBusy = true;
     try {
-      say('Đang nén và tải ảnh...', 'info');
+      say('Đang nén và tải ảnh sự cố...', 'info');
       const b64 = await resizeImg(f);
       if (!b64 || b64.length > 2650000) {
         return say('Ảnh sau nén vẫn vượt quá 2MB. Hãy chụp lại với độ phân giải thấp hơn.', 'err');
       }
       const r = await run('uploadPhoto', { tagId: state.tagId, data: b64 });
-      state.cur.photo_url = r.url; showPhoto(); beep(true); say('Đã tải ảnh lên.', 'ok');
+      lastPhotoUploadAt = Date.now();
+      state.cur.photo_url = r.url; showPhoto(); beep(true); say('Đã tải ảnh sự cố lên.', 'ok');
     } catch (er) {
       say(er.offline ? 'Cần có mạng để tải ảnh.' : (er.message || er), 'err');
-    }
+    } finally { photoUploadBusy = false; }
   };
+  if ($('photoIn')) $('photoIn').onchange = handleIncidentPhoto;
+  if ($('photoPickIn')) $('photoPickIn').onchange = handleIncidentPhoto;
+
+  const handleProductPhoto = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (!checkPhotoCooldown()) return;
+    if (!(await ensureLogin())) return;
+    const code = $('item_code') ? $('item_code').value.trim().toUpperCase() : '';
+    if (!code) return say('Vui lòng nhập Mã sản phẩm trước khi tải ảnh mẫu.', 'err');
+    photoUploadBusy = true;
+    try {
+      say('Đang nén và cập nhật ảnh mẫu sản phẩm...', 'info');
+      const b64 = await resizeImg(f);
+      if (!b64 || b64.length > 2650000) {
+        return say('Ảnh sau nén vẫn vượt quá 2MB. Hãy chọn ảnh nhẹ hơn.', 'err');
+      }
+      const r = await run('uploadProductPhoto', { itemCode: code, data: b64 });
+      lastPhotoUploadAt = Date.now();
+      if (r && r.dataUri) setCachedProdPhoto(code, r.dataUri);
+      loadProductPhoto(code);
+      beep(true); say(`Đã cập nhật ảnh mẫu cho mã ${code}.`, 'ok');
+    } catch (er) {
+      say(er.offline ? 'Cần có mạng để tải ảnh sản phẩm.' : (er.message || er), 'err');
+    } finally { photoUploadBusy = false; }
+  };
+  if ($('prodPhotoCam')) $('prodPhotoCam').onchange = handleProductPhoto;
+  if ($('prodPhotoPick')) $('prodPhotoPick').onchange = handleProductPhoto;
 
   $('pmClose').onclick = () => { $('photoModal').style.display = 'none'; $('pmImg').src = ''; };
   $('photoModal').onclick = ev => { if (ev.target === $('photoModal')) { $('photoModal').style.display = 'none'; $('pmImg').src = ''; } };

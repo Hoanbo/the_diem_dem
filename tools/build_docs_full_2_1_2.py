@@ -482,6 +482,24 @@ def add_auth_first_time_section(doc, is_it=False):
         doc=doc,
     )
 
+    cur = add_callout_after(
+        cur,
+        "Nhắc nhở cập nhật tồn kho đầu ngày (áp dụng cho cả Quản trị và Giám sát)",
+        "Mỗi khi Quản trị (ADMIN) hoặc Giám sát (SUPERVISOR) mở Google Sheet trong ngày, hệ thống tự kiểm tra 2 bước: (1) Hôm nay đã dán dữ liệu tồn kho mới vào tab tồn kho (POSM, phutung...) chưa, và (2) Đã chạy '📥 Cập nhật tồn kho từ sheet' sau khi dán chưa.\n"
+        "• Nếu CHƯA dán tồn kho mới hôm nay: hộp thoại nhắc rõ ngày giờ dán gần nhất — bấm YES để mở thẳng tab tồn kho dán ngay, bấm NO để tắt nhắc đến hết ngày (theo từng tài khoản).\n"
+        "• Nếu ĐÃ dán tồn kho mới hôm nay nhưng CHƯA chạy đồng bộ: Quản trị bấm YES để chạy thẳng '📥 Cập nhật tồn kho từ sheet'; Giám sát nhận thông báo nhắc báo Quản trị chạy đồng bộ.\n"
+        "• Nếu hôm nay đã dán và đã chạy đồng bộ (hoặc kỳ đang khóa): không hiện hộp thoại làm phiền.",
+        kind="tip",
+        doc=doc,
+    )
+    cur = add_image_with_caption(
+        cur,
+        IMG_212 / "sheet_nhac_ton_kho_dau_ngay.png",
+        "Hộp thoại tự động nhắc nhở cập nhật tồn kho đầu ngày khi Quản trị / Giám sát mở Google Sheet",
+        width_in=5.8,
+        doc=doc,
+    )
+
     intro = (
         "Cấp quyền chạy lệnh lần đầu (chỉ làm 1 lần duy nhất): Khi lần đầu tiên bấm nút trên một tài khoản Google mới, Google yêu cầu xác nhận ủy quyền theo 4 bước:"
     )

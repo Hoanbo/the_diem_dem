@@ -103,14 +103,19 @@ export function driveImgUrl(url) {
   return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1200` : url;
 }
 
-export async function openLightbox(url, tagId) {
+export async function openLightbox(url, tagId, ref) {
   if (!url) return;
   $('photoModal').style.display = 'flex';
+  if (String(url).startsWith('data:image/')) {
+    $('pmImg').src = url;
+    $('pmLink').style.display = 'none';
+    return;
+  }
   if (String(url).startsWith('drive:') && tagId) {
     $('pmImg').src = '';
     $('pmLink').style.display = 'none';
     try {
-      const r = await run('getPhoto', tagId);
+      const r = await run('getPhoto', tagId, ref || url);
       $('pmImg').src = r.dataUri;
     } catch (e) {
       $('photoModal').style.display = 'none';
